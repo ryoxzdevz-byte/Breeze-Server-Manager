@@ -1,0 +1,22 @@
+env/
+.vscode/
+__pycache__/
+.pytest_cache/
+config/servers.json
+servers/*
+*.py[cod]
+backups/
+user_settings.json
+logs/*.log
+.venv/*
+.vscode/*
+*.pyc
+*.egg-info
+
+# Python packaging
+dist/
+build/
+*.egg-info/
+
+# Local-only design docs
+docs/

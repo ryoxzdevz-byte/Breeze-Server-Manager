@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crafty"
+version = "0.4"
+description = "Breeze - Server Manager"
+authors = [{ name = "Breeze" }]
+readme = "README.md"
+license = { file = "LICENSE" }
+dependencies = [
+    "requests",
+    "PyYAML>=6.0",  # vendored mcsc: server config files
+    "tomli-w>=1.0",  # vendored mcsc: write TOML configs (Forge/NeoForge/Magma)
+    "psutil>=5.9",  # vendored mcsc: process and resource monitoring
+    "packaging",  # version comparison for the update check
+    "appdirs",
+    "PyNaCl>=1.5",  # CraftIP Ed25519 identities and challenge signatures
+    "PySide6-Essentials>=6.8",
+    "qtawesome",
+    "mcstatus==11.1.1",  # online players (Query / Server List Ping), pinned like pymcsc
+    "discord.py>=2.5",  # optional in practice: per-server Discord control bot
+]
+requires-python = ">=3.12"
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-qt",
+    "pytest-asyncio",
+]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+# The upstream `mcsc` library is vendored in src/ so all fork and CraftIP
+# changes stay in this project instead of modifying site-packages.
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["mcsc*", "mcsc_gui*"]
+namespaces = false
+
+[project.scripts]
+crafty = "mcsc_gui.__main__:main"
+breeze = "mcsc_gui.__main__:main"
+mcsc = "mcsc_gui.__main__:main"  # backward-compatible alias
+
+[tool.setuptools.package-data]
+"mcsc_gui" = ["static/*", "static/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
