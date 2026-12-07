@@ -37,7 +37,7 @@ _COMMIT_RE = re.compile(
     r"^(?P<type>[a-zA-Z]+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?:\s*(?P<subject>.+?)"
     r"(?:\s+\(#(?P<pr>\d+)\))?\s*$"
 )
-_VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)")
+_VERSION_RE = re.compile(r"^v?(\d+)\.(\d+)(?:\.(\d+))?")
 _SEPARATOR = "\x1e"  # between commits in the git log output
 _FIELD = "\x1f"      # between subject and body
 
@@ -70,7 +70,10 @@ def parse_commit(subject: str, body: str = "") -> Commit | None:
 
 def parse_version(value: str) -> tuple[int, int, int] | None:
     match = _VERSION_RE.match(value.strip())
-    return tuple(int(x) for x in match.groups()) if match else None  # type: ignore[return-value]
+    if not match:
+        return None
+    major, minor, patch = match.groups()
+    return (int(major), int(minor), int(patch or 0))
 
 
 def next_version(current: str, commits: list[Commit]) -> str:

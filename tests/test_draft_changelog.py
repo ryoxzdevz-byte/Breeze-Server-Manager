@@ -53,6 +53,12 @@ def test_next_version():
     assert draft.next_version("3.0.1", []) == "3.0.2"
 
 
+def test_two_part_versions_are_supported():
+    assert draft.parse_version("0.4") == (0, 4, 0)
+    assert draft.next_version("0.4", commits("fix: a")) == "0.4.1"
+    assert draft.next_version("0.4", commits("feat: b")) == "0.5.0"
+
+
 def test_draft_entry_keeps_features():
     found = commits("feat(backup): backups (#35)", "fix: a bug", "chore: bump", "ci: x",
                     "docs: y", "feat(ui): new pages.", "feat: backups")
