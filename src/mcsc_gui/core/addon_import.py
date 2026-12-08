@@ -192,6 +192,8 @@ def _is_pseudo(name: str) -> bool:
 def _dedupe(values) -> tuple[str, ...]:
     seen: set[str] = set()
     result: list[str] = []
+    if isinstance(values, str):
+        values = [values]
     for value in values:
         name = str(value or "").strip()
         key = name.casefold()

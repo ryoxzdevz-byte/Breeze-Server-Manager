@@ -118,6 +118,17 @@ softdepend: [PlaceholderAPI]
     assert info.required == ("Vault",)
     assert info.optional == ("PlaceholderAPI",)
 
+    # A single string (not a list) is still one dependency, not one per letter.
+    single = _jar(tmp_path, "single-plugin.jar", {"plugin.yml": """
+name: SinglePlugin
+version: 1.0
+depend: Vault
+softdepend: PlaceholderAPI
+"""})
+    info = addon_import.read_jar(single)
+    assert info.required == ("Vault",)
+    assert info.optional == ("PlaceholderAPI",)
+
     paper = _jar(tmp_path, "paper.jar", {"paper-plugin.yml": {
         "name": "PaperPlugin",
         "version": "1.0",
