@@ -19,9 +19,9 @@ if str(SRC) not in sys.path:
 def main() -> None:
     """Start the app using the repository source tree."""
     if "--debug" in sys.argv[1:]:
-        os.environ["MCSC_DEBUG"] = "1"
+        os.environ["BREEZE_DEBUG"] = "1"
 
-    from mcsc_gui.qt_main import main as qt_main  # pylint: disable=import-outside-toplevel
+    from breeze.qt_main import main as qt_main  # pylint: disable=import-outside-toplevel
 
     sys.exit(qt_main(sys.argv))
 

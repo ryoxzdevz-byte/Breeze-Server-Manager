@@ -3,10 +3,10 @@
 import json
 import zipfile
 
-from mcsc_gui.core import mod_configs
-from mcsc_gui.ui.pages import server_mod_config
-from mcsc_gui.ui.pages.server_mod_config import ModConfigRow, ServerModConfigPage
-from mcsc_gui.ui.server_events import ServerEvents
+from breeze.core import mod_configs
+from breeze.ui.pages import server_mod_config
+from breeze.ui.pages.server_mod_config import ModConfigRow, ServerModConfigPage
+from breeze.ui.server_events import ServerEvents
 
 
 def _make_mod(path, mod_id: str, name: str) -> None:

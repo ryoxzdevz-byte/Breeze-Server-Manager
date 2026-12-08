@@ -7,8 +7,8 @@ from unittest import mock
 
 import pytest
 
-from mcsc_gui import telemetry
-from mcsc_gui.core import session
+from breeze import telemetry
+from breeze.core import session
 
 
 @pytest.fixture(autouse=True)

@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from mcsc_gui.core import discord_bot, secure_store
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.core import server_manager as sm
+from breeze.core import discord_bot, secure_store
+from breeze.core.server_prefs import ServerPrefs
+from breeze.core import server_manager as sm
 
 
 @pytest.fixture
@@ -356,7 +356,7 @@ def test_info_attaches_the_game_screenshot_and_deletes_it_after_upload(
 
     image = tmp_path / "game.png"
     image.write_bytes(b"PNG")
-    from mcsc_gui.core import screenshot as screenshot_module
+    from breeze.core import screenshot as screenshot_module
     monkeypatch.setattr(screenshot_module, "game_screenshot", lambda: image)
 
     server = SimpleNamespace(id="srv", is_active=True)

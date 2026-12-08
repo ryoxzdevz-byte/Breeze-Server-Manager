@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from mcsc_gui.core.changelog import read_changelog
+from breeze.core.changelog import read_changelog
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "draft_changelog.py"
 _spec = importlib.util.spec_from_file_location("draft_changelog", SCRIPT)

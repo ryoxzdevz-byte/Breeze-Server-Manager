@@ -5,10 +5,10 @@ from unittest import mock
 
 import pytest
 
-from mcsc import PaperServer, ResourceUsage, ServerConfig, ServerType
+from breeze_core import PaperServer, ResourceUsage, ServerConfig, ServerType
 
-from mcsc_gui.core import players, stats_history
-from mcsc_gui.core.stats_history import StatsRecorder, StatsSample, StatsStore
+from breeze.core import players, stats_history
+from breeze.core.stats_history import StatsRecorder, StatsSample, StatsStore
 
 
 @pytest.fixture

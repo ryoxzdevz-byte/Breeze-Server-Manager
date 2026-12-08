@@ -4,10 +4,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mcsc import ServerManager, ServerType
+from breeze_core import ServerManager, ServerType
 
-from mcsc_gui.core import migration
-from mcsc_gui.core import server_manager as sm
+from breeze.core import migration
+from breeze.core import server_manager as sm
 
 
 class MigrateLegacyTests(unittest.TestCase):

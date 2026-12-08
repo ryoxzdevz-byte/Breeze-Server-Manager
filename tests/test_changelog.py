@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from mcsc_gui.core import changelog as cl
+from breeze.core import changelog as cl
 
 
 def entry(version, en=("Something new",), **extra):

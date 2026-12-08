@@ -1,0 +1,1217 @@
+"""
+Bridge between the GUI and the breeze_core library (imported as ``breeze_core``).
+
+breeze_core owns everything about servers (registry, install, process, monitoring,
+config files, backups). This module adds what the library deliberately leaves to
+the app: the shared ``ServerManager`` instance, telemetry, translated labels and
+errors, user notifications, the automatic backup policy and the servers
+started automatically when the app opens (``auto_start``).
+
+It must not import any UI toolkit: errors are reported through
+:func:`breeze.core.notifier.get_notifier` and registry changes through the
+``on_server_added`` / ``on_server_removed`` / ``on_server_updated`` callbacks;
+backups through ``on_backups_changed`` and running operations (backup, restore, clone,
+export...) through ``on_server_busy_changed``.
+Callbacks may run in the asyncio bridge thread.
+
+Backups, restore, export and import are done by breeze_core (archives in
+``BACKUPS_DIR_PATH/<server id>/``); the app adds the automatic backup policy
+(app-wide setting + per-server override in :mod:`breeze.core.server_prefs`),
+retention, telemetry and notifications.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import importlib.metadata
+import logging
+import os
+import threading
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+from breeze_core import (
+    ArchiveInfo,
+    Backup,
+    BackupError,
+    BackupKind,
+    BackupManifest,
+    DetectedServer,
+    DownloadError,
+    EulaNotAcceptedError,
+    IncompatibleBackupError,
+    InstallError,
+    InsufficientDiskSpaceError,
+    InvalidArchiveError,
+    InvalidServerFolderError,
+    JavaNotFoundError,
+    BreezeError,
+    MinecraftServer,
+    ServerBusyError,
+    ServerConfig,
+    ServerManager,
+    ServerNotFoundError,
+    ServerNotRunningError,
+    ServerRunningError,
+    ServerState,
+    ServerType,
+    UnsupportedArchiveVersionError,
+    UnsupportedVersionError,
+    VersionNotFoundError,
+    detect_server_folder,
+)
+
+from breeze.config import settings as breeze_settings
+from breeze.core import config_autofix, players, stats_history
+from breeze.core.notifier import get_notifier, notify_warning
+from breeze.core.os_utils import local_ip_address
+from breeze.core.server_prefs import ServerPrefs
+from breeze.core.translations import translate as _
+from breeze.core.user_settings import (
+    AUTO_BACKUP_POLICIES,
+    DEFAULT_AUTO_BACKUP,
+    DEFAULT_BACKUP_RETENTION,
+    UserSettings,
+)
+from breeze.telemetry import send_event_async
+
+logger = logging.getLogger(__name__)
+
+
+def _app_version() -> str | None:
+    """App version written in backup manifests."""
+    try:
+        return importlib.metadata.version(breeze_settings.PACKAGE_NAME)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+manager = ServerManager(
+    breeze_settings.SERVER_DIR_PATH,
+    breeze_settings.SERVERS_JSON_PATH,
+    output_buffer=breeze_settings.MAX_LOG_LINES,
+    backups_dir=breeze_settings.BACKUPS_DIR_PATH,
+    app_version=_app_version(),
+)
+
+# Per-server app preferences (automatic backup override, auto start, player tracking)
+prefs = ServerPrefs(breeze_settings.SERVER_PREFS_PATH)
+
+# Stats history for the trend charts (the database is opened on first use)
+stats_history.configure(stats_history.StatsStore(breeze_settings.STATS_DB_PATH))
+
+# Options for the "Server Type" selects: {0: "Vanilla", 1: "Paper", 2: "Forge"}
+SERVER_TYPES: dict[int, str] = {int(t): t.label for t in ServerType}
+
+STATE_LABELS: dict[ServerState, str] = {
+    ServerState.STOPPED: "Stopped",
+    ServerState.STARTING: "Starting",
+    ServerState.RUNNING: "Running",
+    ServerState.STOPPING: "Stopping",
+}
+
+# Per-server preference: start the server when the app opens
+AUTO_START_PREF = "auto_start"
+# Auto start: each server gets up to AUTO_START_WAIT seconds to finish starting
+# before the next one starts
+AUTO_START_WAIT = 120
+AUTO_START_POLL = 0.5
+# Per-server preference: read the online players through the Query protocol and
+# keep enable-query/query.port on in server.properties (absent = on)
+PLAYER_TRACKING_PREF = "player_tracking"
+# Servers being started by auto_start_servers (telemetry "trigger")
+_auto_starting: set[str] = set()
+
+# Automatic backup policy of a server: "default" follows the app setting
+DEFAULT_POLICY = "default"
+SERVER_BACKUP_POLICIES: tuple[str, ...] = (DEFAULT_POLICY, *AUTO_BACKUP_POLICIES)
+BACKUP_POLICY_LABELS: dict[str, str] = {
+    DEFAULT_POLICY: "Use app default",
+    "never": "Never",
+    "on_start": "When the server starts",
+    "on_stop": "When the server stops",
+}
+
+BACKUP_KIND_LABELS: dict[BackupKind, str] = {
+    BackupKind.MANUAL: "Manual",
+    BackupKind.AUTOMATIC: "Automatic",
+    BackupKind.BEFORE_RESTORE: "Before restore",
+    BackupKind.BEFORE_UPGRADE: "Before upgrade",
+    BackupKind.EXPORT: "Export",
+}
+
+# What a busy server is doing (breeze_core operation names + the app's own)
+OPERATION_LABELS: dict[str, str] = {
+    "backup": "Backing up…",
+    "restore": "Restoring…",
+    "export": "Exporting…",
+    "delete": "Deleting…",
+    "delete backup": "Deleting…",
+    "clone": "Cloning…",
+    "version change": "Changing version…",
+    "auto fix": "Auto fix…",
+}
+
+
+
+class CloneNotSupportedError(InvalidServerFolderError):
+    """The server's folder can't be copied into a new server (e.g. legacy Forge layout)."""
+
+
+# Most specific first: the first matching type wins.
+ERROR_MESSAGES: tuple[tuple[type[BaseException], str], ...] = (
+    (PermissionError, "Access denied. Stop the server and try again"),
+    (ServerBusyError, "Wait until the current operation on this server is finished"),
+    (EulaNotAcceptedError, "EULA not accepted"),
+    (ServerRunningError, "Can't do this while the server is running"),
+    (ServerNotRunningError, "The server is not running"),
+    (ServerNotFoundError, "Invalid server"),
+    (JavaNotFoundError, "Java not found. Install Java and try again"),
+    (UnsupportedVersionError, "Unsupported Forge Version. THIS IS NOT A BUG!"),
+    (VersionNotFoundError, "Version URL not found"),
+    (DownloadError, "Download failed. Check your internet connection"),
+    (InstallError, "Server installation failed"),
+    (InsufficientDiskSpaceError, "Not enough disk space"),
+    (UnsupportedArchiveVersionError, "This archive was created by a newer version of Breeze"),
+    (InvalidArchiveError, "This file is not a valid Breeze backup or export"),
+    (IncompatibleBackupError, "This backup belongs to a different server type"),
+    (CloneNotSupportedError, "This server can't be cloned"),
+    (InvalidServerFolderError, "This folder doesn't look like a Minecraft server"),
+    (BackupError, "The backup operation failed"),
+)
+
+_attached: set[str] = set()
+
+ServerCallback = Callable[[MinecraftServer], Any]
+_added_callbacks: list[ServerCallback] = []
+_removed_callbacks: list[ServerCallback] = []
+_updated_callbacks: list[ServerCallback] = []
+_busy_callbacks: list[ServerCallback] = []
+_backups_callbacks: list[ServerCallback] = []
+
+# Operations started by the app, by server id ("backup", "restore", ...). breeze_core
+# marks a server busy only once its worker runs; this covers the whole call.
+_operations: dict[str, str] = {}
+_operations_lock = threading.Lock()
+# Automatic backups scheduled when a server stopped ("on_stop" policy)
+_pending_backups: set[asyncio.Future] = set()
+
+
+# --------------------------------------------------------------- callbacks
+
+
+def on_server_added(callback: ServerCallback) -> None:
+    """Call ``callback(server)`` after a server is created or registered."""
+    _added_callbacks.append(callback)
+
+
+def on_server_removed(callback: ServerCallback) -> None:
+    """Call ``callback(server)`` after a server is deleted."""
+    _removed_callbacks.append(callback)
+
+
+def on_server_updated(callback: ServerCallback) -> None:
+    """Call ``callback(server)`` after a server's settings (name, RAM, version) change."""
+    _updated_callbacks.append(callback)
+
+
+def on_server_busy_changed(callback: ServerCallback) -> None:
+    """Call ``callback(server)`` when an operation (backup, restore...) starts or ends on a server."""
+    _busy_callbacks.append(callback)
+
+
+def on_backups_changed(callback: ServerCallback) -> None:
+    """Call ``callback(server)`` after a backup of the server is created or deleted."""
+    _backups_callbacks.append(callback)
+
+
+def remove_callback(callback: ServerCallback) -> None:
+    """Unregister ``callback`` from every registry event."""
+    for callbacks in (_added_callbacks, _removed_callbacks, _updated_callbacks,
+                      _busy_callbacks, _backups_callbacks):
+        while callback in callbacks:
+            callbacks.remove(callback)
+
+
+def _fire(callbacks: list[ServerCallback], server: MinecraftServer) -> None:
+    for callback in list(callbacks):
+        try:
+            callback(server)
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.exception(f"Server callback {callback!r} failed")
+
+
+# ------------------------------------------------------------------ helpers
+
+
+def status_label(state: ServerState) -> str:
+    """Translated, display friendly server state."""
+    return _(STATE_LABELS[ServerState(state)])
+
+
+def error_message(error: Exception) -> str:
+    """Translated message for an error raised by breeze_core (or any other error)."""
+    for error_type, message in ERROR_MESSAGES:
+        if isinstance(error, error_type):
+            return _(message)
+    return str(error)
+
+
+def server_operation(server: MinecraftServer) -> str | None:
+    """Operation running on a server (``"backup"``, ``"restore"``...), ``None`` if idle."""
+    with _operations_lock:
+        operation = _operations.get(server.id)
+    return operation or server.operation
+
+
+def is_busy(server: MinecraftServer) -> bool:
+    """True while a backup, restore, export, clone or delete runs on the server."""
+    return server_operation(server) is not None
+
+
+def activity_label(server: MinecraftServer) -> str | None:
+    """Translated label of the running operation ("Backing up…"), ``None`` if idle."""
+    operation = server_operation(server)
+    if operation is None:
+        return None
+    return _(OPERATION_LABELS.get(operation, "Busy…"))
+
+
+def any_operation_running() -> bool:
+    """True while a backup, restore, export or delete runs, or an automatic backup is pending."""
+    with _operations_lock:
+        if _operations:
+            return True
+    return bool(_pending_backups) or bool(manager.busy_servers)
+
+
+def can_start(server: MinecraftServer) -> bool:
+    """True when the start button should be enabled."""
+    return not server.is_active and not is_busy(server)
+
+
+def can_stop(server: MinecraftServer) -> bool:
+    """True when the stop button should be enabled."""
+    return server.state in (ServerState.STARTING, ServerState.RUNNING)
+
+
+def can_restart(server: MinecraftServer) -> bool:
+    """True when the restart button should be enabled (never during an operation)."""
+    return not is_busy(server) and (can_stop(server) or can_start(server))
+
+
+def can_backup(server: MinecraftServer) -> bool:
+    """True when backup, export and restore are possible (stopped and idle server)."""
+    return server.state is ServerState.STOPPED and not is_busy(server)
+
+
+def can_auto_fix(server: MinecraftServer) -> bool:
+    """True when the Auto fix button can run (stopped and idle server)."""
+    return server.state is ServerState.STOPPED and not is_busy(server)
+
+
+def can_clone(server: MinecraftServer) -> bool:
+    """True when the server can be cloned (stopped and idle)."""
+    return server.state is ServerState.STOPPED and not is_busy(server)
+
+
+def can_delete(server: MinecraftServer) -> bool:
+    """True when the server can be deleted (stopped and idle)."""
+    return server.state is ServerState.STOPPED and not is_busy(server)
+
+
+def clone_block_reason(server: MinecraftServer) -> str | None:
+    """Why the server can't be cloned now (translated), ``None`` if it can."""
+    if is_busy(server):
+        return activity_label(server)
+    if not can_clone(server):
+        return _("Stop the server to clone it")
+    return None
+
+
+def delete_block_reason(server: MinecraftServer) -> str | None:
+    """Why the server can't be deleted now (translated), ``None`` if it can."""
+    if is_busy(server):
+        return activity_label(server)
+    if not can_delete(server):
+        return _("Stop the server to delete it")
+    return None
+
+
+def backup_kind_label(kind: BackupKind | str) -> str:
+    """Translated, display friendly backup kind."""
+    return _(BACKUP_KIND_LABELS.get(BackupKind(kind), str(kind)))
+
+
+def telemetry_details(server: MinecraftServer) -> dict[str, Any]:
+    """Server info sent with telemetry events (same keys as the legacy settings, no local paths)."""
+    config = server.config
+    return {
+        "uuid": config.id,
+        "name": config.name,
+        "version": config.version,
+        "jar_type": int(config.server_type),
+        "dedicated_ram": config.ram_gb,
+        "port": config.port,
+    }
+
+
+def notify_error(error: Exception) -> None:
+    """Show a translated error notification through the registered notifier."""
+    get_notifier().error(error_message(error))
+
+
+async def _send_event(event: str, details: dict[str, Any]) -> None:
+    """Telemetry that never breaks the operation it reports."""
+    try:
+        await send_event_async(event, details=details)
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.warning(f"Can't send telemetry event {event}: {e}")
+
+
+def _craftip():
+    """CraftIP facade, imported lazily to avoid a module import cycle."""
+    from breeze.core import craftip  # pylint: disable=import-outside-toplevel
+
+    return craftip
+
+
+# --------------------------------------------------------------- lifecycle
+
+
+def _on_state_change_deferred(server: MinecraftServer, old: ServerState,
+                              new: ServerState) -> None:
+    """Apply queued addon changes when a server stops or starts.
+
+    Synchronous on purpose: it is registered before the async state listener so
+    removals are gone and staged installs are in place before the next launch.
+    It must never break the state change (the addon module is imported lazily
+    to avoid a cycle).
+    """
+    stopped = new is ServerState.STOPPED and old is not ServerState.STOPPED
+    starting = new is ServerState.STARTING and old is ServerState.STOPPED
+    if not (stopped or starting):
+        return
+    try:
+        from breeze.core import modrinth  # pylint: disable=import-outside-toplevel
+
+        modrinth.flush_uninstalls(server)
+        modrinth.flush_installs(server)
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("Can't apply queued addon changes of server %s", server.id)
+
+
+async def _on_state_change(server: MinecraftServer, old: ServerState, new: ServerState) -> None:
+    """Server state listener: players and stats tracking, start/stop telemetry and the
+    "on stop" automatic backup."""
+    if new is ServerState.RUNNING:
+        players.start_tracking(server, use_query=player_tracking_enabled(server))
+        stats_history.start_recording(server)
+    elif new in (ServerState.STOPPING, ServerState.STOPPED):
+        players.stop_tracking(server.id)
+        stats_history.stop_recording(server.id)
+
+    if new is ServerState.STARTING:
+        details = telemetry_details(server)
+        if server.id in _auto_starting:
+            details["trigger"] = "auto"
+        await send_event_async("server_start", details=details)
+    elif new is ServerState.STOPPED and old is not ServerState.STOPPED:
+        if effective_backup_policy(server) == "on_stop":
+            _schedule_auto_backup(server)
+        await send_event_async("server_stop", details=telemetry_details(server))
+
+
+def _on_output(server: MinecraftServer, line: str) -> None:
+    """Output listener: a player joined or left, read the players again now."""
+    if players.is_join_leave_line(line):
+        players.poke(server.id)
+
+
+def _attach(server: MinecraftServer) -> MinecraftServer:
+    """Register the app listeners on a server (once)."""
+    if server.id not in _attached:
+        server.add_state_listener(_on_state_change_deferred)
+        server.add_state_listener(_on_state_change)
+        server.add_output_listener(_on_output)
+        _attached.add(server.id)
+    return server
+
+
+def _detach(server: MinecraftServer) -> None:
+    _attached.discard(server.id)
+    for remove, listener in (
+            (server.remove_state_listener, _on_state_change_deferred),
+            (server.remove_state_listener, _on_state_change),
+            (server.remove_output_listener, _on_output)):
+        try:
+            remove(listener)
+        except ValueError:
+            pass
+
+
+def load_servers() -> list[MinecraftServer]:
+    """Load the servers registry (also reads the legacy servers.json format)."""
+    logger.info("Loading servers...")
+    servers = manager.load()
+    for server in servers:
+        _attach(server)
+    return servers
+
+
+def cleanup_temporary_files() -> None:
+    """Remove leftovers of interrupted backups, restores and imports (call at startup). Never raises."""
+    try:
+        removed = manager.cleanup_temporary_files()
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("Can't clean up the temporary backup files")
+        return
+    if removed:
+        logger.info(f"Removed {len(removed)} leftover temporary files")
+
+
+def register_server(config: ServerConfig) -> MinecraftServer:
+    """Register an already installed server (used by the legacy migration)."""
+    server = _attach(manager.register(config))
+    _fire(_added_callbacks, server)
+    return server
+
+
+def get_servers() -> list[MinecraftServer]:
+    """All registered servers."""
+    return manager.servers
+
+
+def find_server(uuid: str) -> MinecraftServer | None:
+    """Server with the given id, ``None`` if it doesn't exist."""
+    return manager.find(uuid)
+
+
+def any_server_active() -> bool:
+    """True if at least one server process is alive."""
+    return bool(manager.active_servers)
+
+
+def preload_versions() -> None:
+    """Fetch the version lists at startup, so dialogs open instantly. Never raises."""
+    try:
+        manager.catalog.load()
+    except BreezeError as e:
+        logger.warning(f"Can't load server versions: {e}")
+
+
+def get_versions(server_type: int | ServerType) -> list[str]:
+    """Available versions for a server type, newest first (``[]`` if they can't be loaded)."""
+    try:
+        return manager.catalog.versions(
+            ServerType(server_type),
+            stable_only=breeze_settings.JAR_VERSIONS_FILTER == "stable",
+        )
+    except BreezeError as e:
+        logger.warning(f"Can't load versions for server type {server_type}: {e}")
+        return []
+
+
+async def create_server(
+    name: str,
+    version: str,
+    server_type: int | ServerType,
+    ram_gb: int,
+    accept_eula: bool,
+    *,
+    port: int | None = None,
+    craftip_enabled: bool = False,
+    craftip_relay_host: str | None = None,
+    craftip_relay_port: int | None = None,
+    craftip_suffix: str | None = None,
+    craftip_bandwidth_kbps: int | None = None,
+) -> MinecraftServer:
+    """Download, install and register a new server without blocking the UI.
+
+    ``port`` is the Minecraft port chosen by the user; CraftIP options are saved
+    in the server preferences and the tunnel address is generated immediately,
+    before the server is started for the first time.
+    """
+    name = (name or "").strip()
+    if not name:
+        raise ValueError(_("Server name can't be empty"))
+    if not version:
+        raise ValueError(_("Server version can't be empty"))
+
+    config_options: dict[str, Any] = {}
+    if port is not None:
+        port = int(port)
+        if not 1 <= port <= 65535:
+            raise ValueError(_("Port must be between 1 and 65535"))
+        config_options["port"] = port
+
+    logger.info(f"Creating server {name!r} ({version})...")
+    server = await manager.create_async(
+        name,
+        version,
+        ServerType(server_type),
+        accept_eula=accept_eula,
+        ram_gb=int(ram_gb),
+        **config_options,
+    )
+    if craftip_enabled:
+        craftip = _craftip()
+        craftip.configure_server(
+            server,
+            enabled=True,
+            relay_host=craftip_relay_host,
+            relay_port=craftip_relay_port,
+            suffix=craftip_suffix,
+            bandwidth_kbps=craftip_bandwidth_kbps,
+        )
+        craftip.ensure_address(server)
+    _attach(server)
+    _fire(_added_callbacks, server)
+    await send_event_async("server_create", details=telemetry_details(server))
+    return server
+
+
+def update_server(server: MinecraftServer, name: str, ram_gb: int,
+                  auto_backup: str | None = None, auto_start: bool | None = None,
+                  player_tracking: bool | None = None,
+                  craftip_enabled: bool | None = None) -> None:
+    """Change a server's editable settings and persist them.
+
+    ``auto_backup`` (one of :data:`SERVER_BACKUP_POLICIES`) is the server's
+    automatic backup override, ``auto_start`` whether it starts when the app
+    opens and ``player_tracking`` whether the app turns Query on to read the
+    online players; ``craftip_enabled`` turns the CraftIP tunnel on or off.
+    ``None`` leaves a setting unchanged.
+    """
+    name = (name or "").strip()
+    if not name:
+        raise ValueError(_("Server name can't be empty"))
+    if auto_backup is not None:
+        set_server_backup_policy(server, auto_backup)
+    if auto_start is not None:
+        prefs.set(server.id, AUTO_START_PREF, True if auto_start else None)
+    if player_tracking is not None:
+        prefs.set(server.id, PLAYER_TRACKING_PREF, None if player_tracking else False)
+    if craftip_enabled is not None:
+        craftip = _craftip()
+        craftip.configure_server(server, enabled=craftip_enabled)
+        if craftip_enabled:
+            craftip.ensure_address(server)
+    server.config.name = name
+    server.config.ram_gb = int(ram_gb)
+    manager.save()
+    _fire(_updated_callbacks, server)
+
+
+async def change_server_version(server: MinecraftServer, version: str) -> Backup:
+    """Change a stopped server's Minecraft version, reinstalling it safely.
+
+    The old state is saved as a ``Before upgrade`` backup first. Only the
+    server jar/install files are replaced: worlds, plugins, mods and config
+    files stay in their folder. If the download or installer fails, the stored
+    version is rolled back and a ``ServerBusyError``/installation error is
+    raised.
+    """
+    version = (version or "").strip()
+    if not version:
+        raise ValueError(_("Server version can't be empty"))
+    if version == server.config.version:
+        raise ValueError(_("Choose a different server version"))
+    if server.state is not ServerState.STOPPED:
+        raise ServerRunningError(_("Stop the server to change its version"))
+    _check_idle(server)
+
+    # Validate against the same catalog used by the Create dialog before any
+    # file is touched (raises VersionNotFoundError for an unknown version).
+    download_url = manager.catalog.download_url(server.config.server_type, version)
+
+    with _operation(server, "version change"):
+        safety = await manager.backup_async(server, BackupKind.BEFORE_UPGRADE)
+        old_version = server.config.version
+        server.config.version = version
+        try:
+            await asyncio.to_thread(server.install, download_url)
+        except BaseException:
+            server.config.version = old_version
+            manager.save()
+            raise
+        manager.save()
+
+    logger.info(f"Changed version of server {server.id}: {old_version} -> {version}")
+    _fire(_backups_callbacks, server)
+    _fire(_updated_callbacks, server)
+    await _send_event("server_version_change", {
+        **telemetry_details(server), "from": old_version, "to": version,
+    })
+    return safety
+
+
+async def save_server_settings(server: MinecraftServer, name: str, ram_gb: int,
+                               version: str | None = None,
+                               auto_backup: str | None = None,
+                               auto_start: bool | None = None,
+                               player_tracking: bool | None = None,
+                               craftip_enabled: bool | None = None) -> None:
+    """Save the Settings page, reinstalling the server when the version changed."""
+    name = (name or "").strip()
+    if not name:
+        raise ValueError(_("Server name can't be empty"))
+    if version and version != server.config.version:
+        await change_server_version(server, version)
+    await asyncio.to_thread(
+        update_server, server, name, ram_gb, auto_backup, auto_start,
+        player_tracking, craftip_enabled,
+    )
+
+
+async def delete_server(server: MinecraftServer, delete_files: bool,
+                        delete_backups: bool = False) -> None:
+    """Unregister a stopped server, optionally deleting its folder and its backups."""
+    _check_idle(server)
+    await _craftip().stop_tunnel(server)
+    details = telemetry_details(server)
+    manager.delete(server, delete_files=delete_files, delete_backups=delete_backups)
+    prefs.remove(server.id)
+    _detach(server)
+    store = stats_history.get_store()
+    if store is not None:
+        try:
+            await asyncio.to_thread(store.remove_server, server.id)
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            logger.warning(f"Can't delete the stats history of server {server.id}: {e}")
+    _fire(_removed_callbacks, server)
+    await send_event_async("server_delete", details=details)
+
+
+async def start_server(server: MinecraftServer) -> None:
+    """Start a server, notifying the user on failure.
+
+    With the "on start" automatic backup policy the server is backed up first;
+    a failed backup is only a warning, the server starts anyway. A busy server
+    (backup, restore, clone...) is never started.
+    """
+    operation = server_operation(server)
+    if operation is not None:
+        notify_error(ServerBusyError(f"Server {server.name!r} is busy ({operation} in progress)"))
+        return
+    if not server.is_active and not is_busy(server) \
+            and effective_backup_policy(server) == "on_start":
+        await auto_backup(server)
+    if not server.is_active and player_tracking_enabled(server):
+        await _enable_query(server)
+    try:
+        await server.start()
+    except BreezeError as e:
+        logger.error(f"Can't start server {server.id}: {e}")
+        notify_error(e)
+        return
+    if _craftip().server_config(server).enabled:
+        await _craftip().start_tunnel(server)
+
+
+async def auto_fix_server(server: MinecraftServer,
+                          console_lines: Iterable[str] | None = None) -> config_autofix.Report:
+    """Analyze the latest log and console, then repair the server on demand.
+
+    Only the values backed by a recognized error are edited, with a backup next
+    to each file. If the log points at an incomplete install, the server files
+    are redownloaded at the same version: the server's config, worlds, plugins,
+    mods and Breeze settings are left alone.
+    """
+    _check_idle(server)
+    if server.state is not ServerState.STOPPED:
+        raise ServerRunningError(_("Stop the server to use Auto fix"))
+    with _operation(server, "auto fix"):
+        report = await asyncio.to_thread(config_autofix.auto_fix, server, console_lines)
+        if report.needs_reinstall:
+            url = manager.catalog.download_url(
+                server.config.server_type, server.config.version)
+            await asyncio.to_thread(server.install, url)
+            report = report.with_fix(config_autofix.Fix(
+                "server.jar", "Reinstalled the server files at the same version"))
+    return report
+
+
+async def stop_server(server: MinecraftServer) -> None:
+    """Gracefully stop a server (killed after the timeout), notifying the user on failure."""
+    await _craftip().stop_tunnel(server)
+    if not server.is_active:
+        return
+    try:
+        await server.stop(breeze_settings.SERVER_STOP_TIMEOUT)
+    except BreezeError as e:
+        logger.error(f"Can't stop server {server.id}: {e}")
+        notify_error(e)
+
+
+async def restart_server(server: MinecraftServer) -> None:
+    """Stop a server and start it again.
+
+    The stop is awaited before starting: if it fails the server is left as it
+    is, rather than trying to start a still-active server. :func:`stop_server`
+    and :func:`start_server` stop and restart the CraftIP tunnel with it.
+    """
+    operation = server_operation(server)
+    if operation is not None:
+        notify_error(ServerBusyError(f"Server {server.name!r} is busy ({operation} in progress)"))
+        return
+    if not can_restart(server):
+        return
+    await stop_server(server)
+    if server.is_active:
+        logger.warning("Can't restart server %s: still %s", server.id, server.state)
+        return
+    await start_server(server)
+
+
+# Modded/vanilla forks don't all ship the Spigot ``/tps`` command. Translate
+# the Breeze shortcuts to the equivalent command of the running server type.
+_FORGE_TPS = "forge tps"
+_NEOFORGE_TPS = "neoforge tps"
+_SPARK_TPS = "spark tps"
+_VANILLA_TICK = "tick query"
+
+
+def console_command(server_type: int | ServerType, command: str) -> str:
+    """Translate a Breeze console shortcut for ``server_type``.
+
+    ``/tps`` and ``/mspt`` work on every fork: Spigot-family servers keep their
+    own command, Forge/NeoForge use ``forge tps``/``neoforge tps`` and the
+    remaining servers fall back to spark. ``/tick`` asks the vanilla tick query
+    or the same TPS output, so the Tick tile is filled everywhere.
+    """
+    text = (command or "").strip()
+    if not text:
+        return text
+    name, _, rest = text.partition(" ")
+    name = name.lstrip("/").lower()
+    if name not in {"tps", "mspt", "tick"}:
+        return text
+    try:
+        kind = ServerType(server_type)
+    except (TypeError, ValueError):
+        return text
+    spigot_family = {
+        ServerType.PAPER, ServerType.PURPUR, ServerType.SPIGOT,
+        ServerType.PUFFERFISH, ServerType.LEAVES, ServerType.FOLIA,
+        ServerType.CRAFTBUKKIT,
+    }
+    if kind in {ServerType.FORGE, ServerType.MOHIST, ServerType.MAGMA}:
+        translated = _FORGE_TPS
+    elif kind is ServerType.NEOFORGE:
+        translated = _NEOFORGE_TPS
+    elif name == "tick" and kind is ServerType.VANILLA:
+        translated = _VANILLA_TICK
+    elif kind in spigot_family:
+        translated = name
+    else:
+        translated = _SPARK_TPS
+    extra = rest.strip() if translated == name else ""
+    return f"{translated} {extra}".strip()
+
+
+async def send_command(server: MinecraftServer, command: str) -> None:
+    """Send a console command; "stop" goes through :func:`stop_server`."""
+    command = command.strip()
+    if not command:
+        return
+    if command == server.STOP_COMMAND:
+        await stop_server(server)
+        return
+    command = console_command(server.config.server_type, command)
+    try:
+        await server.send_command(command)
+    except (BreezeError, ConnectionError) as e:
+        notify_error(e)
+
+
+async def stop_all_servers() -> None:
+    """Stop every running server and tunnel, then wait for "on stop" backups."""
+    logger.info("Stopping all servers...")
+    await _craftip().stop_all_tunnels()
+    await manager.stop_all(breeze_settings.SERVER_STOP_TIMEOUT)
+    await asyncio.sleep(0)  # let the state listeners schedule the post-stop backups
+    await wait_pending_backups()
+
+
+def config_file_exists(server: MinecraftServer, filename: str) -> bool:
+    """True if an editable config file exists in the server folder."""
+    try:
+        return server.config_file_path(filename).is_file()
+    except ValueError:
+        return False
+
+
+# ------------------------------------------------------------------ backups
+
+
+def _check_idle(server: MinecraftServer) -> None:
+    operation = server_operation(server)
+    if operation is not None:
+        raise ServerBusyError(f"Server {server.name!r} is busy ({operation} in progress)")
+
+
+@contextmanager
+def _operation(server: MinecraftServer, name: str) -> Iterator[None]:
+    """Mark ``server`` busy with ``name`` for the app (one operation per server)."""
+    with _operations_lock:
+        current = _operations.get(server.id) or server.operation
+        if current is not None:
+            raise ServerBusyError(f"Server {server.name!r} is busy ({current} in progress)")
+        _operations[server.id] = name
+    _fire(_busy_callbacks, server)
+    try:
+        yield
+    finally:
+        with _operations_lock:
+            _operations.pop(server.id, None)
+        _fire(_busy_callbacks, server)
+
+
+def _settings() -> dict[str, Any]:
+    """The current user settings (re-read, so changes apply without a restart)."""
+    return UserSettings().user_settings
+
+
+def app_backup_policy() -> str:
+    """App-wide automatic backup policy: "never", "on_start" or "on_stop"."""
+    value = _settings().get("auto_backup", DEFAULT_AUTO_BACKUP)
+    return value if value in AUTO_BACKUP_POLICIES else DEFAULT_AUTO_BACKUP
+
+
+def backup_retention() -> int:
+    """How many automatic backups are kept per server (0 = unlimited)."""
+    try:
+        return max(0, int(_settings().get("backup_retention", DEFAULT_BACKUP_RETENTION)))
+    except (TypeError, ValueError):
+        return DEFAULT_BACKUP_RETENTION
+
+
+def server_backup_policy(server: MinecraftServer) -> str:
+    """The server's own policy: "default" (follow the app) or an override."""
+    value = prefs.get(server.id, "auto_backup", DEFAULT_POLICY)
+    return value if value in SERVER_BACKUP_POLICIES else DEFAULT_POLICY
+
+
+def set_server_backup_policy(server: MinecraftServer, policy: str) -> None:
+    """Set the server's automatic backup override ("default" removes it)."""
+    if policy not in SERVER_BACKUP_POLICIES:
+        raise ValueError(f"Invalid backup policy: {policy!r}")
+    prefs.set(server.id, "auto_backup", None if policy == DEFAULT_POLICY else policy)
+
+
+def effective_backup_policy(server: MinecraftServer) -> str:
+    """The policy that applies to the server: its override, else the app setting."""
+    policy = server_backup_policy(server)
+    return app_backup_policy() if policy == DEFAULT_POLICY else policy
+
+
+# ---------------------------------------------------------- auto start
+
+
+def server_auto_start(server: MinecraftServer) -> bool:
+    """True if the server starts automatically when the app opens."""
+    return prefs.get(server.id, AUTO_START_PREF, False) is True
+
+
+def set_server_auto_start(server: MinecraftServer, enabled: bool) -> None:
+    """Turn the server's auto start on or off (and notify the UI)."""
+    prefs.set(server.id, AUTO_START_PREF, True if enabled else None)
+    _fire(_updated_callbacks, server)
+
+
+# ---------------------------------------------------------- player tracking
+
+
+def player_tracking_enabled(server: MinecraftServer) -> bool:
+    """True if the app turns Query on for the server (the default)."""
+    return prefs.get(server.id, PLAYER_TRACKING_PREF, True) is not False
+
+
+def set_player_tracking(server: MinecraftServer, enabled: bool) -> None:
+    """Turn player tracking on or off; it applies at the next start."""
+    prefs.set(server.id, PLAYER_TRACKING_PREF, None if enabled else False)
+    _fire(_updated_callbacks, server)
+
+
+def manages_query_keys(server: MinecraftServer, filename: str) -> bool:
+    """True if the app rewrites enable-query/query.port of this file at every start."""
+    return filename == "server.properties" and player_tracking_enabled(server)
+
+
+async def _enable_query(server: MinecraftServer) -> None:
+    """Turn Query on in server.properties before a start. Never raises."""
+    try:
+        await asyncio.to_thread(players.ensure_query_enabled, server)
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.warning(f"Can't enable the query protocol of server {server.id}: {e}")
+
+
+def auto_start_candidates() -> list[MinecraftServer]:
+    """The servers to start when the app opens, in dashboard order."""
+    return [s for s in get_servers() if server_auto_start(s)]
+
+
+async def auto_start_servers() -> list[MinecraftServer]:
+    """Start the auto start servers one at a time. Returns the started ones.
+
+    Active or busy servers are skipped; a server that fails to start is reported
+    (by :func:`start_server`) and doesn't prevent the others from starting.
+    """
+    started = []
+    for server in auto_start_candidates():
+        if server.is_active or is_busy(server):
+            continue
+        logger.info(f"Auto starting server {server.id}")
+        _auto_starting.add(server.id)
+        try:
+            await start_server(server)
+        except Exception as e:  # pylint: disable=broad-exception-caught
+            logger.exception(f"Auto start of server {server.id} failed")
+            notify_error(e)
+            continue
+        finally:
+            _auto_starting.discard(server.id)
+        if server.is_active:
+            started.append(server)
+            await _wait_started(server)
+    return started
+
+
+async def _wait_started(server: MinecraftServer) -> None:
+    """Wait (bounded) until the server is past STARTING: one heavy start at a time."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + AUTO_START_WAIT
+    while server.state is ServerState.STARTING and loop.time() < deadline:
+        await asyncio.sleep(AUTO_START_POLL)
+
+
+def list_backups(server: MinecraftServer) -> list[Backup]:
+    """Backups of a server, newest first (what is on disk)."""
+    try:
+        return manager.list_backups(server)
+    except OSError as e:
+        logger.warning(f"Can't list the backups of server {server.id}: {e}")
+        return []
+
+
+def backups_folder(server: MinecraftServer) -> Path:
+    """Folder of a server's backups (created, so it can be opened)."""
+    folder = manager.backups_path(server)
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+async def backup_server(server: MinecraftServer, kind: BackupKind | str = BackupKind.MANUAL,
+                        *, progress: Callable[[int, int], Any] | None = None) -> Backup:
+    """Back up a stopped server into its backups folder (in a worker thread).
+
+    Other features (e.g. server upgrade) use ``kind="before_upgrade"``.
+    """
+    kind = BackupKind(kind)
+    with _operation(server, "backup"):
+        backup = await manager.backup_async(server, kind, progress=progress)
+    logger.info(f"Backed up server {server.id} ({kind}): {backup.path.name}")
+    _fire(_backups_callbacks, server)
+    await _send_event("server_backup", {**telemetry_details(server), "kind": str(kind)})
+    return backup
+
+
+async def auto_backup(server: MinecraftServer) -> Backup | None:
+    """Automatic backup + retention. Never raises: a failure is only a warning."""
+    try:
+        backup = await backup_server(server, BackupKind.AUTOMATIC)
+    except Exception as e:  # pylint: disable=broad-exception-caught
+        logger.warning(f"Automatic backup of server {server.id} failed: {e!r}")
+        notify_warning(_("Automatic backup of server '{name}' failed: {error}",
+                         name=server.name, error=error_message(e)))
+        return None
+    try:
+        removed = await asyncio.to_thread(manager.prune_backups, server, backup_retention())
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception(f"Can't prune the automatic backups of server {server.id}")
+    else:
+        if removed:
+            _fire(_backups_callbacks, server)
+    return backup
+
+
+def _schedule_auto_backup(server: MinecraftServer) -> None:
+    """Run :func:`auto_backup` in the background (see :func:`wait_pending_backups`)."""
+    task = asyncio.ensure_future(auto_backup(server))
+    _pending_backups.add(task)
+    task.add_done_callback(_pending_backups.discard)
+
+
+def pending_backups() -> int:
+    """Automatic backups scheduled after a server stopped and not finished yet."""
+    return len(_pending_backups)
+
+
+async def wait_pending_backups() -> None:
+    """Wait for the scheduled automatic backups (used when the app quits)."""
+    while _pending_backups:
+        logger.info(f"Waiting for {len(_pending_backups)} automatic backups...")
+        await asyncio.gather(*list(_pending_backups), return_exceptions=True)
+
+
+def delete_backup(backup: Backup) -> None:
+    """Delete a backup archive. Blocking (call it with ``run_blocking``)."""
+    server = find_server(backup.server_id)
+    if server is None:
+        manager.delete_backup(backup)
+        return
+    with _operation(server, "delete backup"):
+        manager.delete_backup(backup)
+    _fire(_backups_callbacks, server)
+
+
+async def restore_backup(server: MinecraftServer, backup: Backup | str | os.PathLike[str], *,
+                         progress: Callable[[int, int], Any] | None = None) -> Backup | None:
+    """Replace a stopped server's files with a backup; returns the safety backup made first."""
+    with _operation(server, "restore"):
+        safety = await manager.restore_backup_async(server, backup, progress=progress)
+    logger.info(f"Restored server {server.id}")
+    _fire(_updated_callbacks, server)  # the version may have changed
+    _fire(_backups_callbacks, server)  # new "before restore" backup
+    details = telemetry_details(server)
+    if isinstance(backup, Backup):
+        details["kind"] = str(backup.kind)
+    await _send_event("server_restore", details)
+    return safety
+
+
+async def export_server(server: MinecraftServer, dest: str | os.PathLike[str], *,
+                        progress: Callable[[int, int], Any] | None = None) -> BackupManifest:
+    """Export a stopped server to a ``.zip`` chosen by the user (same format as a backup)."""
+    with _operation(server, "export"):
+        manifest = await manager.export_async(server, dest, progress=progress)
+    logger.info(f"Exported server {server.id}")
+    await _send_event("server_export", telemetry_details(server))
+    return manifest
+
+
+def inspect_archive(archive: str | os.PathLike[str]) -> ArchiveInfo:
+    """Preview of a Breeze export/backup before importing it. Blocking."""
+    return manager.inspect_archive(archive)
+
+
+def detect_folder(folder: str | os.PathLike[str]) -> DetectedServer:
+    """Guess type, version and jar of an existing server folder. Blocking."""
+    return detect_server_folder(folder)
+
+
+def _check_name(name: str) -> str:
+    name = (name or "").strip()
+    if not name:
+        raise ValueError(_("Server name can't be empty"))
+    return name
+
+
+async def import_server(archive: str | os.PathLike[str], name: str, ram_gb: int,
+                        accept_eula: bool, *,
+                        progress: Callable[[int, int], Any] | None = None) -> MinecraftServer:
+    """Create a new server (new id and folder) from a Breeze export/backup."""
+    name = _check_name(name)
+    server = await manager.import_archive_async(
+        archive, name=name, ram_gb=int(ram_gb), accept_eula=accept_eula, progress=progress
+    )
+    _craftip().reset_identity(server)
+    _attach(server)
+    _fire(_added_callbacks, server)
+    await _send_event("server_import", {**telemetry_details(server), "source": "archive"})
+    return server
+
+
+async def import_server_folder(folder: str | os.PathLike[str], server_type: int | ServerType,
+                               version: str, name: str, ram_gb: int, accept_eula: bool,
+                               jar: str | os.PathLike[str] | None = None) -> MinecraftServer:
+    """Copy (never move) an existing server folder into a new registered server."""
+    name = _check_name(name)
+    version = (version or "").strip()
+    if not version:
+        raise ValueError(_("Server version can't be empty"))
+    server = await manager.import_folder_async(
+        folder, ServerType(server_type), version, name=name, ram_gb=int(ram_gb),
+        accept_eula=accept_eula, jar=jar,
+    )
+    _craftip().reset_identity(server)
+    _attach(server)
+    _fire(_added_callbacks, server)
+    await _send_event("server_import", {**telemetry_details(server), "source": "folder"})
+    return server
+
+
+# -------------------------------------------------------------------- clone
+
+
+def suggest_clone_name(server: MinecraftServer) -> str:
+    """Default name of a copy of ``server``: its name made unique ("Survival (2)")."""
+    return manager.unique_name(server.name)
+
+
+def server_size(server: MinecraftServer) -> int:
+    """Bytes in the server folder (what a clone copies). Blocking, never raises."""
+    total = 0
+    stack = [server.server_dir]
+    while stack:
+        try:
+            with os.scandir(stack.pop()) as entries:
+                for entry in entries:
+                    try:
+                        if entry.is_dir(follow_symlinks=False):
+                            stack.append(Path(entry.path))
+                        elif entry.is_file(follow_symlinks=False):
+                            total += entry.stat(follow_symlinks=False).st_size
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return total
+
+
+async def clone_server(source: MinecraftServer, name: str, ram_gb: int,
+                       accept_eula: bool) -> MinecraftServer:
+    """Copy a stopped server (files and settings, not its backups) into a new server.
+
+    The copy has a new id and folder and keeps type, version, port, address,
+    Java and JVM arguments and the automatic backup override of ``source``.
+    ``source`` is busy ("clone") for the whole copy; on failure nothing is left
+    on disk or in the registry.
+    """
+    name = _check_name(name)
+    if source.state is not ServerState.STOPPED:
+        raise ServerRunningError(f"Can't clone server {source.name!r} while it's {source.state}")
+    config = source.config
+    with _operation(source, "clone"):
+        try:
+            server = await manager.import_folder_async(
+                source.server_dir, config.server_type, config.version,
+                name=name, ram_gb=int(ram_gb), accept_eula=accept_eula,
+                port=config.port, address=config.address,
+                java_path=config.java_path, jvm_args=list(config.jvm_args),
+            )
+        except InvalidServerFolderError as e:
+            raise CloneNotSupportedError(str(e)) from e
+    policy = server_backup_policy(source)
+    if policy != DEFAULT_POLICY:
+        set_server_backup_policy(server, policy)
+    if not player_tracking_enabled(source):
+        prefs.set(server.id, PLAYER_TRACKING_PREF, False)
+    _craftip().copy_config(source, server)
+    logger.info(f"Cloned server {source.id} into {server.id}")
+    _attach(server)
+    _fire(_added_callbacks, server)
+    await _send_event("server_clone", {**telemetry_details(server), "source_uuid": source.id})
+    return server
+
+
+def connection_address(server: MinecraftServer) -> str:
+    """Address players on the local network use to join (``ip:port``)."""
+    host = server.config.address
+    if not host or host in ("0.0.0.0", "::"):
+        host = local_ip_address() or "localhost"
+    return f"{host}:{server.config.port}"

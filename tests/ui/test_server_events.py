@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from mcsc import PaperServer, ServerConfig, ServerState, ServerType
+from breeze_core import PaperServer, ServerConfig, ServerState, ServerType
 
-from mcsc_gui.ui.server_events import ServerEvents
+from breeze.ui.server_events import ServerEvents
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ def test_detach_removes_listeners(qtbot, events, server):
 
 
 def test_registry_callbacks_attach_and_emit(qtbot, tmp_path):
-    from mcsc_gui.core import server_manager as sm  # pylint: disable=import-outside-toplevel
+    from breeze.core import server_manager as sm  # pylint: disable=import-outside-toplevel
 
     ev = ServerEvents()
     try:

@@ -6,14 +6,14 @@ from unittest import mock
 
 import pytest
 
-from mcsc import ServerState
+from breeze_core import ServerState
 
-from mcsc_gui.core import autostart
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core import user_settings as us
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.ui.dialogs.app_settings import AppSettingsDialog
-from mcsc_gui.ui.tray import TrayIcon, TrayNotifier
+from breeze.core import autostart
+from breeze.core import server_manager as sm
+from breeze.core import user_settings as us
+from breeze.core.server_prefs import ServerPrefs
+from breeze.ui.dialogs.app_settings import AppSettingsDialog
+from breeze.ui.tray import TrayIcon, TrayNotifier
 
 
 def menu_texts(tray):
@@ -84,7 +84,7 @@ def test_tray_notifier_uses_the_tray_while_hidden(qtbot):
     toasts = mock.Mock()
     tray = mock.Mock()
     visible = {"value": False}
-    with mock.patch("mcsc_gui.ui.tray.isValid", lambda _o: True):
+    with mock.patch("breeze.ui.tray.isValid", lambda _o: True):
         notifier = TrayNotifier(toasts, tray, lambda: visible["value"])
         notifier.error("boom")
         notifier.info("hello")
@@ -101,10 +101,10 @@ def test_tray_notifier_uses_the_tray_while_hidden(qtbot):
 
 @pytest.fixture
 def window(qtbot, bridge, tmp_path, settings_file, monkeypatch):
-    from mcsc import ServerManager  # pylint: disable=import-outside-toplevel
+    from breeze_core import ServerManager  # pylint: disable=import-outside-toplevel
 
-    from mcsc_gui.ui import main_window as mw  # pylint: disable=import-outside-toplevel
-    from mcsc_gui.ui.server_events import ServerEvents  # pylint: disable=import-outside-toplevel
+    from breeze.ui import main_window as mw  # pylint: disable=import-outside-toplevel
+    from breeze.ui.server_events import ServerEvents  # pylint: disable=import-outside-toplevel
 
     manager = ServerManager(tmp_path / "servers", tmp_path / "servers.json",
                             backups_dir=tmp_path / "backups")
@@ -178,7 +178,7 @@ def test_attach_tray_wires_signals(qtbot, window):
 
 
 def test_startup_prompts_wait_for_the_window(qtbot, window, monkeypatch):
-    from mcsc_gui.ui import main_window as mw  # pylint: disable=import-outside-toplevel
+    from breeze.ui import main_window as mw  # pylint: disable=import-outside-toplevel
 
     monkeypatch.setattr(mw, "STARTUP_PROMPTS_DELAY_MS", 0)
     window.schedule_startup_prompts()  # started in the background: hidden
@@ -204,7 +204,7 @@ def test_update_notice_goes_to_the_tray_while_hidden(window):
 @pytest.fixture
 def updating(window, monkeypatch):
     """The window with a new version out, PyPI faked and _shutdown recorded."""
-    from mcsc_gui.ui import main_window as mw  # pylint: disable=import-outside-toplevel
+    from breeze.ui import main_window as mw  # pylint: disable=import-outside-toplevel
 
     monkeypatch.setattr(mw, "get_current_version", lambda: "3.2.1")
     claim = mock.Mock(return_value=True)
@@ -216,7 +216,7 @@ def updating(window, monkeypatch):
 
 
 def test_update_check_repeats_every_six_hours(updating, monkeypatch):
-    from mcsc_gui.ui import main_window as mw  # pylint: disable=import-outside-toplevel
+    from breeze.ui import main_window as mw  # pylint: disable=import-outside-toplevel
 
     checks = []
     monkeypatch.setattr(updating, "periodic_update_check", lambda: checks.append(1))
@@ -275,7 +275,7 @@ def test_no_update_when_up_to_date_offline_or_already_failed(updating):
 
 
 def test_open_dialog_postpones_the_update(updating):
-    from mcsc_gui.ui.dialogs.update_app import UpdateAppDialog  # pylint: disable=import-outside-toplevel
+    from breeze.ui.dialogs.update_app import UpdateAppDialog  # pylint: disable=import-outside-toplevel
 
     updating.show()
     updating.open_dialog(UpdateAppDialog(updating))
@@ -283,7 +283,7 @@ def test_open_dialog_postpones_the_update(updating):
 
 
 def test_silent_update_launches_the_updater_without_window(updating, monkeypatch):
-    from mcsc_gui.ui import main_window as mw  # pylint: disable=import-outside-toplevel
+    from breeze.ui import main_window as mw  # pylint: disable=import-outside-toplevel
 
     launch = mock.Mock(return_value=True)
     monkeypatch.setattr(mw, "launch_updater", launch)

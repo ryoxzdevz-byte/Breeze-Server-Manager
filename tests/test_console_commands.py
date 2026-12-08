@@ -1,8 +1,8 @@
 """Console shortcuts are translated to the command each server type understands."""
 
-from mcsc import ServerType
+from breeze_core import ServerType
 
-from mcsc_gui.core.server_manager import console_command
+from breeze.core.server_manager import console_command
 
 
 def test_spigot_family_keeps_the_native_tps_command():

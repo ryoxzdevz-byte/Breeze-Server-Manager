@@ -2,9 +2,9 @@ import yaml
 from PySide6.QtCore import QModelIndex, Qt
 from PySide6.QtWidgets import QComboBox
 
-from mcsc_gui.ui import config_help, config_model as cm
-from mcsc_gui.ui.pages.config_editor import ConfigEditorPage
-from mcsc_gui.ui.widgets.common import ToggleSwitch
+from breeze.ui import config_help, config_model as cm
+from breeze.ui.pages.config_editor import ConfigEditorPage
+from breeze.ui.widgets.common import ToggleSwitch
 
 PROPERTIES = (
     "#Minecraft server properties\n"

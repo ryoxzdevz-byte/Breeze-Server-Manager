@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from mcsc import ServerType
-from mcsc.exceptions import DownloadError
+from breeze_core import ServerType
+from breeze_core.exceptions import DownloadError
 
-from mcsc_gui.core import addon_import, curseforge, modrinth
+from breeze.core import addon_import, curseforge, modrinth
 
 
 def _jar(tmp_path, name="addon.jar", files=None):

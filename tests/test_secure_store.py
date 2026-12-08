@@ -2,12 +2,12 @@
 
 import pytest
 
-from mcsc_gui.core import secure_store
+from breeze.core import secure_store
 
 
 def test_secret_round_trip_is_not_plaintext(tmp_path, monkeypatch):
     monkeypatch.setattr(secure_store, "_default_key_path", lambda: tmp_path / ".secret.key")
-    token = "MTIzNDU2Nzg5.McScRuGe.Xyz123"
+    token = "MTIzNDU2Nzg5.BreezeSeg.Xyz123"
 
     blob = secure_store.encrypt(token, key_path=tmp_path / ".secret.key")
 

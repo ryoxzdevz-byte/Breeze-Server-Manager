@@ -7,14 +7,14 @@ import pytest
 from PySide6.QtCore import QSize, SIGNAL, Qt
 from PySide6.QtWidgets import QLabel, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
 
-from mcsc import Backup, BackupKind, ResourceUsage, ServerState, ServerType
+from breeze_core import Backup, BackupKind, ResourceUsage, ServerState, ServerType
 
-from mcsc_gui.core import config_autofix
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.ui.dialogs.change_server_version import ChangeServerVersionDialog
-from mcsc_gui.ui.dialogs.restore_backup import RestoreBackupDialog
-from mcsc_gui.ui.navigator import (
+from breeze.core import config_autofix
+from breeze.core import server_manager as sm
+from breeze.core.server_prefs import ServerPrefs
+from breeze.ui.dialogs.change_server_version import ChangeServerVersionDialog
+from breeze.ui.dialogs.restore_backup import RestoreBackupDialog
+from breeze.ui.navigator import (
     BACKUPS,
     CONFIGURATION,
     CONSOLE,
@@ -35,24 +35,24 @@ from mcsc_gui.ui.navigator import (
     Route,
     section_of,
 )
-from mcsc_gui.ui.pages.logs_page import LogsPage
-from mcsc_gui.ui.pages.server_addons import (
+from breeze.ui.pages.logs_page import LogsPage
+from breeze.ui.pages.server_addons import (
     ServerInstalledPage,
     ServerModsPage,
     ServerPluginsPage,
 )
-from mcsc_gui.ui.pages.server_backups import ServerBackupsPage
-from mcsc_gui.ui.pages.server_configuration import ServerConfigurationPage
-from mcsc_gui.ui.pages.server_console import ServerConsolePage
-from mcsc_gui.ui.pages.guided_config import ServerGuidedConfigPage
-from mcsc_gui.ui.pages.server_logs import ServerLogsPage
-from mcsc_gui.ui.pages.server_overview import ServerOverviewPage
-from mcsc_gui.ui.pages.server_players import ServerPlayersPage
-from mcsc_gui.ui.pages.server_settings import ServerSettingsPage
-from mcsc_gui.ui.pages.server_whitelist import ServerWhitelistPage
-from mcsc_gui.ui.server_events import ServerEvents
-from mcsc_gui.ui.usage import UsageHistory
-from mcsc_gui.ui.widgets.sidebar import Sidebar
+from breeze.ui.pages.server_backups import ServerBackupsPage
+from breeze.ui.pages.server_configuration import ServerConfigurationPage
+from breeze.ui.pages.server_console import ServerConsolePage
+from breeze.ui.pages.guided_config import ServerGuidedConfigPage
+from breeze.ui.pages.server_logs import ServerLogsPage
+from breeze.ui.pages.server_overview import ServerOverviewPage
+from breeze.ui.pages.server_players import ServerPlayersPage
+from breeze.ui.pages.server_settings import ServerSettingsPage
+from breeze.ui.pages.server_whitelist import ServerWhitelistPage
+from breeze.ui.server_events import ServerEvents
+from breeze.ui.usage import UsageHistory
+from breeze.ui.widgets.sidebar import Sidebar
 
 
 def make_backup(server, kind=BackupKind.MANUAL, day=20):
@@ -547,9 +547,9 @@ def test_page_title_follows_renames(qtbot, server, events):
 
 
 def test_main_window_sidebar_follows_server_pages(qtbot, bridge, tmp_path, make_server, prefs):
-    from mcsc import ServerManager  # pylint: disable=import-outside-toplevel
+    from breeze_core import ServerManager  # pylint: disable=import-outside-toplevel
 
-    from mcsc_gui.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
+    from breeze.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
 
     manager = ServerManager(tmp_path / "servers", tmp_path / "servers.json",
                             backups_dir=tmp_path / "backups")
@@ -579,7 +579,7 @@ def test_main_window_sidebar_follows_server_pages(qtbot, bridge, tmp_path, make_
                 (PLAYERS, ServerPlayersPage, "Test · Players"),
             ):
                 with mock.patch(
-                    "mcsc_gui.ui.pages.server_addons.modrinth.popular", return_value=[]
+                    "breeze.ui.pages.server_addons.modrinth.popular", return_value=[]
                 ):
                     window.sidebar.section_buttons[section].click()
                 assert isinstance(window.navigator.current_page, page_class)
@@ -606,7 +606,7 @@ def test_main_window_sidebar_follows_server_pages(qtbot, bridge, tmp_path, make_
             assert not window.sidebar.showing_server
 
             # App-wide Breeze logs are reached from App Settings instead.
-            from mcsc_gui.ui.dialogs.app_settings import AppSettingsDialog  # noqa: PLC0415
+            from breeze.ui.dialogs.app_settings import AppSettingsDialog  # noqa: PLC0415
             window.sidebar.settings_button.click()
             [dialog] = [d for d in window.findChildren(AppSettingsDialog)]
             with qtbot.waitSignal(dialog.app_logs_requested):
@@ -621,10 +621,10 @@ def test_main_window_sidebar_follows_server_pages(qtbot, bridge, tmp_path, make_
 
 def test_whitelist_tab_follows_the_whitelist_property(
         qtbot, bridge, tmp_path, make_server, prefs):
-    from mcsc import ServerManager  # pylint: disable=import-outside-toplevel
+    from breeze_core import ServerManager  # pylint: disable=import-outside-toplevel
 
-    from mcsc_gui.core import player_records  # pylint: disable=import-outside-toplevel
-    from mcsc_gui.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
+    from breeze.core import player_records  # pylint: disable=import-outside-toplevel
+    from breeze.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
 
     manager = ServerManager(tmp_path / "servers", tmp_path / "servers.json",
                             backups_dir=tmp_path / "backups")
@@ -657,11 +657,11 @@ def test_whitelist_tab_follows_the_whitelist_property(
 
 
 def test_main_window_dashboard_menu_and_clone(qtbot, bridge, tmp_path, make_server, prefs):
-    from mcsc import ServerManager  # pylint: disable=import-outside-toplevel
+    from breeze_core import ServerManager  # pylint: disable=import-outside-toplevel
 
-    from mcsc_gui.ui.dialogs.clone_server import CloneServerDialog  # pylint: disable=import-outside-toplevel
-    from mcsc_gui.ui.dialogs.delete_server import DeleteServerDialog  # pylint: disable=import-outside-toplevel
-    from mcsc_gui.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
+    from breeze.ui.dialogs.clone_server import CloneServerDialog  # pylint: disable=import-outside-toplevel
+    from breeze.ui.dialogs.delete_server import DeleteServerDialog  # pylint: disable=import-outside-toplevel
+    from breeze.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
 
     manager = ServerManager(tmp_path / "servers", tmp_path / "servers.json",
                             backups_dir=tmp_path / "backups")
@@ -696,10 +696,10 @@ def test_main_window_dashboard_menu_and_clone(qtbot, bridge, tmp_path, make_serv
 
 def test_main_window_switches_language_without_restart(qtbot, bridge, tmp_path, make_server,
                                                        prefs):
-    from mcsc import ServerManager  # pylint: disable=import-outside-toplevel
+    from breeze_core import ServerManager  # pylint: disable=import-outside-toplevel
 
-    from mcsc_gui.core.translations import current_language  # pylint: disable=import-outside-toplevel
-    from mcsc_gui.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
+    from breeze.core.translations import current_language  # pylint: disable=import-outside-toplevel
+    from breeze.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
 
     manager = ServerManager(tmp_path / "servers", tmp_path / "servers.json",
                             backups_dir=tmp_path / "backups")
@@ -738,9 +738,9 @@ def test_main_window_switches_language_without_restart(qtbot, bridge, tmp_path, 
 
 def test_main_window_rebuild_waits_for_unsaved_changes(qtbot, bridge, tmp_path, make_server,
                                                        prefs):
-    from mcsc import ServerManager  # pylint: disable=import-outside-toplevel
+    from breeze_core import ServerManager  # pylint: disable=import-outside-toplevel
 
-    from mcsc_gui.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
+    from breeze.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
 
     manager = ServerManager(tmp_path / "servers", tmp_path / "servers.json",
                             backups_dir=tmp_path / "backups")
@@ -772,9 +772,9 @@ def test_main_window_rebuild_waits_for_unsaved_changes(qtbot, bridge, tmp_path, 
 
 
 def test_main_window_switches_title_bar_without_restart(qtbot, bridge, tmp_path, prefs):
-    from mcsc import ServerManager  # pylint: disable=import-outside-toplevel
+    from breeze_core import ServerManager  # pylint: disable=import-outside-toplevel
 
-    from mcsc_gui.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
+    from breeze.ui.main_window import MainWindow  # pylint: disable=import-outside-toplevel
 
     manager = ServerManager(tmp_path / "servers", tmp_path / "servers.json",
                             backups_dir=tmp_path / "backups")
@@ -785,7 +785,7 @@ def test_main_window_switches_title_bar_without_restart(qtbot, bridge, tmp_path,
         window.show()
         try:
             assert not window.title_bar.close_button.isVisibleTo(window)
-            assert window.minimumSize() == window.maximumSize() == QSize(1240, 660)
+            assert window.minimumSize() == window.maximumSize() == QSize(1260, 680)
             assert not window.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint
             assert window.title_bar.maximize_button.isHidden()
             window.toggle_maximized()
@@ -796,6 +796,6 @@ def test_main_window_switches_title_bar_without_restart(qtbot, bridge, tmp_path,
             assert not window.windowFlags() & Qt.WindowType.WindowMaximizeButtonHint
             assert window.title_bar.maximize_button.isHidden()
             assert window.title_bar.close_button.isVisibleTo(window)
-            assert window.size() == QSize(1240, 660)
+            assert window.size() == QSize(1260, 680)
         finally:
             events.close()

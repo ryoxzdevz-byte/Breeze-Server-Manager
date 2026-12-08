@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "releases": [
+    {
+      "version": "0.4",
+      "date": "2026-12-07",
+      "title": {
+        "en": "Breeze 0.4: the first release of the new Breeze",
+        "it": "Breeze 0.4: la prima release della nuova Breeze"
+      },
+      "highlights": {
+        "en": [
+          "Breeze starts fresh: this is the first release of the new project, with all the server manager features in one place",
+          "The app is now fully Breeze: packages, installer and data folder use the new name, and data from older installs is migrated automatically",
+          "The navigation rail sits on the right and the shell has smoother page and menu transitions",
+          "The Discord bot can start with Windows even if Breeze was never opened manually: the installer creates the login entry",
+          "Create and manage Vanilla, Paper, Purpur, Pufferfish, Leaves, Folia, Spigot, CraftBukkit, Fabric, Forge, NeoForge, Quilt, Mohist and Magma servers",
+          "Add mods and plugins from a file: pick a jar you already have and Breeze reads its metadata, identifies it on Modrinth and CurseForge and installs the required dependencies it finds in either catalog",
+          "Live Stats is tighter: the LIVE STATS label now sits right above its tiles, with no empty band above or below it",
+          "Mods and Plugins load much faster: catalog requests reuse connections, answers are cached for a few minutes and installed add-ons are checked in one parallel batch",
+          "Player faces are fixed: offline-mode players are resolved by name and every downloaded skin is cached on disk, so the face stays after the first load",
+          "The Discord bot updates live: Stopped, Starting, Online and Stopping follow the real server state, and Start/Stop/Restart enable only when they can work",
+          "Config editing is friendly: switches for booleans, sliders and steppers for numbers, dropdowns for choices, and a real plain-language explanation with default and range for every setting",
+          "The whole shell has a modern look: calmer navigation, softer cards and no side accent lines on buttons, cards or server indicators",
+          "App Settings is a sectioned two-pane sheet with quick access to the changelog, app logs and the desktop shortcut",
+          "Everything else is here too: console commands with autocomplete, whitelist/OP/ban tools, backups and restore, CraftIP tunnels and safe verified add-on installs"
+        ],
+        "it": [
+          "Breeze riparte da zero: questa è la prima release del nuovo progetto, con tutte le funzioni di gestione server in un unico posto",
+          "L'app ora è interamente Breeze: pacchetti, installer e cartella dati usano il nuovo nome, e i dati delle installazioni precedenti vengono migrati automaticamente",
+          "La barra di navigazione è a destra e l'interfaccia ha transizioni più fluide tra pagine e menu",
+          "Il bot Discord può avviarsi con Windows anche se Breeze non è mai stato aperto manualmente: l'installer crea la voce di avvio",
+          "Crea e gestisci server Vanilla, Paper, Purpur, Pufferfish, Leaves, Folia, Spigot, CraftBukkit, Fabric, Forge, NeoForge, Quilt, Mohist e Magma",
+          "Aggiungi mod e plugin da un file: scegli un jar che hai già e Breeze legge i suoi metadati, lo identifica su Modrinth e CurseForge e installa le dipendenze richieste che trova in uno dei due cataloghi",
+          "Live Stats è più compatta: l'etichetta LIVE STATS ora sta subito sopra le sue tile, senza una fascia vuota sopra o sotto",
+          "Mods e Plugins si caricano molto più velocemente: le richieste riusano le connessioni, le risposte restano in cache per qualche minuto e gli add-on installati vengono controllati in un unico batch parallelo",
+          "Le facce dei giocatori sono sistemate: i giocatori in modalità offline vengono risolti per nome e ogni skin scaricata viene salvata su disco, così la faccia resta dopo il primo caricamento",
+          "Il bot Discord si aggiorna in tempo reale: Fermato, In avvio, Online e In arresto seguono lo stato reale del server e Avvia/Ferma/Riavvia si attivano solo quando possono funzionare",
+          "La configurazione è semplice: interruttori per i booleani, slider e stepper per i numeri, menu a tendina per le scelte e una spiegazione chiara in linguaggio comune con default e intervallo per ogni impostazione",
+          "Tutta l'interfaccia ha un aspetto moderno: navigazione più calma, card più morbide e nessuna linea laterale di accento su pulsanti, card o indicatori dei server",
+          "Le Impostazioni app sono un pannello a due colonne con sezioni e accesso rapido a changelog, log dell'app e scorciatoia sul desktop",
+          "C'è anche tutto il resto: comandi console con autocompletamento, strumenti whitelist/OP/ban, backup e ripristino, tunnel CraftIP e installazioni di add-on verificate e sicure"
+        ]
+      }
+    }
+  ]
+}

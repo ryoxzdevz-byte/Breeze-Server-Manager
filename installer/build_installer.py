@@ -11,10 +11,10 @@ What it does:
 2. installs Breeze and its dependencies into it with pip;
 3. replaces the icon resources of its ``python.exe``/``pythonw.exe`` so the
    taskbar shows Breeze instead of Python;
-4. compiles ``installer/mcsc.iss`` with Inno Setup (``ISCC.exe``).
+4. compiles ``installer/breeze.iss`` with Inno Setup (``ISCC.exe``).
 
 The installer copies that Python into ``%LOCALAPPDATA%\\Programs`` and starts the
-app with ``pythonw.exe -m mcsc_gui``. The in-app updater keeps working because
+app with ``pythonw.exe -m breeze``. The in-app updater keeps working because
 it runs ``python -m pip install --upgrade`` on the interpreter running the app,
 and this Python has both pip and tkinter (the "embeddable" Python from
 python.org has neither).
@@ -40,12 +40,12 @@ from ctypes import wintypes
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-APP_ICON = ROOT / "src" / "mcsc_gui" / "static" / "logo.ico"
+APP_ICON = ROOT / "src" / "breeze" / "static" / "logo.ico"
 BUILD_DIR = ROOT / "build" / "installer"
 CACHE_DIR = BUILD_DIR / "cache"
 STAGE_DIR = BUILD_DIR / "stage"
 OUTPUT_DIR = ROOT / "dist" / "installer"
-ISS_FILE = ROOT / "installer" / "mcsc.iss"
+ISS_FILE = ROOT / "installer" / "breeze.iss"
 
 # Pinned private Python. To update it pick a release at
 # https://github.com/astral-sh/python-build-standalone/releases and copy the
@@ -128,7 +128,7 @@ def build_wheel(python: Path) -> Path:
         shutil.rmtree(info, ignore_errors=True)
     run([python, "-m", "pip", "wheel", "--no-deps", "--disable-pip-version-check",
          "--wheel-dir", wheel_dir, ROOT])
-    wheels = sorted(wheel_dir.glob("crafty-*.whl"))
+    wheels = sorted(wheel_dir.glob("breeze-*.whl"))
     if len(wheels) != 1:
         raise SystemExit(f"Expected one wheel in {wheel_dir}, found {len(wheels)}")
     return wheels[0]
@@ -139,12 +139,12 @@ def install_app(python: Path, wheel: Path) -> None:
          "--no-warn-script-location", "--no-cache-dir", wheel])
     # Smoke test: the package and its Qt bindings import in the bundled Python
     run([python, "-I", "-c",
-         "import mcsc_gui, mcsc, PySide6.QtWidgets, tkinter; print('imports ok')"])
+         "import breeze, breeze_core, PySide6.QtWidgets, tkinter; print('imports ok')"])
 
 
 # ------------------------------------------------------------------ icons
 #
-# Windows takes the taskbar icon of ``pythonw.exe -m mcsc_gui`` from the
+# Windows takes the taskbar icon of ``pythonw.exe -m breeze`` from the
 # executable itself, not from the Qt window. The bundled Python ships its own
 # icon, so the installer rewrites the RT_ICON/RT_GROUP_ICON resources of
 # python.exe and pythonw.exe with Breeze's .ico before packaging them.
@@ -300,9 +300,9 @@ def patch_python_icons(python_dir: Path) -> None:
 
 def clean_stage(python_dir: Path) -> None:
     """Remove what doesn't survive relocation or isn't needed at runtime."""
-    # pip's .exe launchers (pip.exe, mcsc.exe, pyside6-*.exe) embed the absolute
+    # pip's .exe launchers (pip.exe, breeze.exe, pyside6-*.exe) embed the absolute
     # path of the build machine's python.exe: they would be broken once
-    # installed. The app starts with ``pythonw -m mcsc_gui`` and the updater
+    # installed. The app starts with ``pythonw -m breeze`` and the updater
     # uses ``python -m pip``; pip recreates the launchers on the next update.
     scripts = python_dir / "Scripts"
     if scripts.exists():

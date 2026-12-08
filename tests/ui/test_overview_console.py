@@ -3,15 +3,15 @@
 from unittest import mock
 
 import pytest
-from mcsc import ServerState
+from breeze_core import ServerState
 
-from mcsc_gui.core import craftip
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core import user_settings
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.ui.pages.server_overview import ServerOverviewPage
-from mcsc_gui.ui.server_events import ServerEvents
-from mcsc_gui.ui.usage import UsageHistory
+from breeze.core import craftip
+from breeze.core import server_manager as sm
+from breeze.core import user_settings
+from breeze.core.server_prefs import ServerPrefs
+from breeze.ui.pages.server_overview import ServerOverviewPage
+from breeze.ui.server_events import ServerEvents
+from breeze.ui.usage import UsageHistory
 
 
 @pytest.fixture

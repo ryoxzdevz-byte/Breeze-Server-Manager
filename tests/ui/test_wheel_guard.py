@@ -17,8 +17,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from mcsc_gui.qt_main import install_wheel_guard
-from mcsc_gui.ui.wheel_guard import WheelGuard
+from breeze.qt_main import install_wheel_guard
+from breeze.ui.wheel_guard import WheelGuard
 
 
 def send_wheel(widget: QWidget, delta: int = -120) -> bool:

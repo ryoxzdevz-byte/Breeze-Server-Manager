@@ -4,13 +4,13 @@ from unittest import mock
 import pytest
 from PySide6.QtCore import Qt
 
-from mcsc import ServerManager, ServerState
+from breeze_core import ServerManager, ServerState
 
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.ui.dialogs.create_server import CreateServerDialog
-from mcsc_gui.ui.dialogs.delete_server import DeleteServerDialog
-from mcsc_gui.ui.widgets.overlay_dialog import MessageDialog
+from breeze.core import server_manager as sm
+from breeze.core.server_prefs import ServerPrefs
+from breeze.ui.dialogs.create_server import CreateServerDialog
+from breeze.ui.dialogs.delete_server import DeleteServerDialog
+from breeze.ui.widgets.overlay_dialog import MessageDialog
 
 VERSIONS = {0: ["1.21.4", "1.20.1"], 1: ["1.21.4-232", "1.20.4-499"], 2: []}
 
@@ -134,7 +134,7 @@ def test_delete_running_server_shows_error(qtbot, host, bridge, registry, make_s
     dialog = DeleteServerDialog(host, server)
     dialog.open()
     dialog.confirm_edit.setText("Test")
-    with mock.patch("mcsc_gui.ui.tasks.error_message", side_effect=lambda e: errors.append(e) or "x"):
+    with mock.patch("breeze.ui.tasks.error_message", side_effect=lambda e: errors.append(e) or "x"):
         dialog.submit()
         qtbot.waitUntil(lambda: not dialog.busy, timeout=2000)
     assert dialog.result is None
@@ -178,7 +178,7 @@ def test_busy_dialog_ignores_escape(qtbot, host):
 
 
 def test_update_dialog_requests_update(qtbot, host):
-    from mcsc_gui.ui.dialogs.update_app import UpdateAppDialog  # pylint: disable=import-outside-toplevel
+    from breeze.ui.dialogs.update_app import UpdateAppDialog  # pylint: disable=import-outside-toplevel
 
     dialog = UpdateAppDialog(host)
     dialog.open()
@@ -191,7 +191,7 @@ def test_update_dialog_requests_update(qtbot, host):
 
 
 def open_clone(qtbot, host, server, size=3 * 1024 * 1024):
-    from mcsc_gui.ui.dialogs.clone_server import CloneServerDialog  # pylint: disable=import-outside-toplevel
+    from breeze.ui.dialogs.clone_server import CloneServerDialog  # pylint: disable=import-outside-toplevel
 
     dialog = CloneServerDialog(host, server, measure=lambda _s: size)
     dialog.open()
@@ -252,7 +252,7 @@ def test_clone_dialog_validates_and_submits(qtbot, host, bridge, registry, make_
 
 def test_clone_dialog_hides_the_size_if_it_cant_be_measured(qtbot, host, bridge, registry,
                                                             make_server):
-    from mcsc_gui.ui.dialogs.clone_server import CloneServerDialog  # pylint: disable=import-outside-toplevel
+    from breeze.ui.dialogs.clone_server import CloneServerDialog  # pylint: disable=import-outside-toplevel
 
     server = registry.register(make_server().config)
 
@@ -278,7 +278,7 @@ def test_clone_dialog_end_to_end(qtbot, host, bridge, registry, make_server):
 
 
 def test_format_size():
-    from mcsc_gui.ui.dialogs.clone_server import format_size  # pylint: disable=import-outside-toplevel
+    from breeze.ui.dialogs.clone_server import format_size  # pylint: disable=import-outside-toplevel
 
     assert format_size(512) == "512 B"
     assert format_size(1536) == "1.5 KB"

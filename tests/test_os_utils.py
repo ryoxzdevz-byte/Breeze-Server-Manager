@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 
-from mcsc_gui.core import os_utils
+from breeze.core import os_utils
 
 
 @pytest.mark.skipif(platform.system() != "Windows", reason="Windows consoles")

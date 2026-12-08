@@ -15,11 +15,11 @@ have Python. It doesn't touch any system Python: it ships its own.
   no admin rights. The folder stays writable, so the in-app updater
   (`python -m pip install --upgrade`) keeps working.
 - **Shortcuts**: Start menu (always) and desktop (optional). Both run
-  `python\pythonw.exe -m mcsc_gui` with the same AppUserModelID as the app.
+  `python\pythonw.exe -m breeze` with the same AppUserModelID as the app.
 - **Upgrade**: running a newer installer replaces the `python` folder from
   scratch and closes a running Breeze first.
 - **Uninstall** (Settings > Apps, or `unins000.exe`): removes the program folder
-  and its shortcuts. Servers, settings and logs in `%LOCALAPPDATA%\mcsc` are kept.
+  and its shortcuts. Servers, settings and logs in `%LOCALAPPDATA%\Breeze` are kept.
 
 ## Building locally
 

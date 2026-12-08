@@ -2,7 +2,7 @@ import pytest
 from PySide6.QtWidgets import QWidget
 from shiboken6 import isValid
 
-from mcsc_gui.ui.widgets.toast import MAX_VISIBLE, ToastManager
+from breeze.ui.widgets.toast import MAX_VISIBLE, ToastManager
 
 
 @pytest.fixture

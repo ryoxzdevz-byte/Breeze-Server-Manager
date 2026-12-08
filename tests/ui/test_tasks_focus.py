@@ -4,7 +4,7 @@ from concurrent.futures import Future
 
 from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget
 
-from mcsc_gui.ui import tasks
+from breeze.ui import tasks
 
 
 def _buttons(qtbot):

@@ -1,7 +1,7 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextFormat
 
-from mcsc_gui.ui.widgets.console import ConsoleView
+from breeze.ui.widgets.console import ConsoleView
 
 
 def make_console(qtbot, max_lines=300):

@@ -6,13 +6,13 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QLineEdit
 
-from mcsc_gui.core import discord_bot, secure_store
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.ui import config_help
-from mcsc_gui.ui.pages.server_settings import ServerSettingsPage
-from mcsc_gui.ui.server_events import ServerEvents
-from mcsc_gui.ui.server_setting_specs import GROUPS
+from breeze.core import discord_bot, secure_store
+from breeze.core import server_manager as sm
+from breeze.core.server_prefs import ServerPrefs
+from breeze.ui import config_help
+from breeze.ui.pages.server_settings import ServerSettingsPage
+from breeze.ui.server_events import ServerEvents
+from breeze.ui.server_setting_specs import GROUPS
 
 GROUPS_NOTE = "Only the essentials are here. Advanced keys stay in Configuration."
 RESTART_NOTE = "Changes apply at the next start."

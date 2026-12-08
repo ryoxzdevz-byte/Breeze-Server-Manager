@@ -7,14 +7,14 @@ from pathlib import Path
 import pytest
 import yaml
 
-from mcsc import (
+from breeze_core import (
     PaperServer, PurpurServer, ServerConfig, ServerRunningError, ServerState,
     ServerType,
 )
 
-from mcsc_gui.core import config_autofix as autofix
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core import user_settings
+from breeze.core import config_autofix as autofix
+from breeze.core import server_manager as sm
+from breeze.core import user_settings
 
 
 def make_server(tmp_path: Path) -> PaperServer:

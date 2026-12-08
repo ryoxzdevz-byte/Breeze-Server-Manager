@@ -3,7 +3,7 @@ requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "crafty"
+name = "breeze"
 version = "0.4"
 description = "Breeze - Server Manager"
 authors = [{ name = "Breeze" }]
@@ -11,15 +11,15 @@ readme = "README.md"
 license = { file = "LICENSE" }
 dependencies = [
     "requests",
-    "PyYAML>=6.0",  # vendored mcsc: server config files
-    "tomli-w>=1.0",  # vendored mcsc: write TOML configs (Forge/NeoForge/Magma)
-    "psutil>=5.9",  # vendored mcsc: process and resource monitoring
+    "PyYAML>=6.0",  # vendored breeze_core: server config files
+    "tomli-w>=1.0",  # vendored breeze_core: write TOML configs (Forge/NeoForge/Magma)
+    "psutil>=5.9",  # vendored breeze_core: process and resource monitoring
     "packaging",  # version comparison for the update check
     "appdirs",
     "PyNaCl>=1.5",  # CraftIP Ed25519 identities and challenge signatures
     "PySide6-Essentials>=6.8",
     "qtawesome",
-    "mcstatus==11.1.1",  # online players (Query / Server List Ping), pinned like pymcsc
+    "mcstatus==11.1.1",  # online players (Query / Server List Ping), pinned like breeze_core
     "discord.py>=2.5",  # optional in practice: per-server Discord control bot
 ]
 requires-python = ">=3.12"
@@ -34,20 +34,18 @@ dev = [
 [tool.setuptools]
 package-dir = { "" = "src" }
 
-# The upstream `mcsc` library is vendored in src/ so all fork and CraftIP
+# The upstream `breeze_core` library is vendored in src/ so all fork and CraftIP
 # changes stay in this project instead of modifying site-packages.
 [tool.setuptools.packages.find]
 where = ["src"]
-include = ["mcsc*", "mcsc_gui*"]
+include = ["breeze_core*", "breeze*"]
 namespaces = false
 
 [project.scripts]
-crafty = "mcsc_gui.__main__:main"
-breeze = "mcsc_gui.__main__:main"
-mcsc = "mcsc_gui.__main__:main"  # backward-compatible alias
+breeze = "breeze.__main__:main"
 
 [tool.setuptools.package-data]
-"mcsc_gui" = ["static/*", "static/**/*"]
+"breeze" = ["static/*", "static/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

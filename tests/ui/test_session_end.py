@@ -8,7 +8,7 @@ import pytest
 from PySide6.QtCore import QObject, Signal
 from PySide6.QtWidgets import QWidget
 
-from mcsc_gui.ui import session_end as se
+from breeze.ui import session_end as se
 
 
 class FakeApp(QObject):

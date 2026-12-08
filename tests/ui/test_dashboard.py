@@ -1,7 +1,7 @@
-from mcsc import ServerState
+from breeze_core import ServerState
 
-from mcsc_gui.ui.pages.dashboard import DashboardPage
-from mcsc_gui.ui.server_events import ServerEvents
+from breeze.ui.pages.dashboard import DashboardPage
+from breeze.ui.server_events import ServerEvents
 
 
 def make_dashboard(qtbot, servers):
@@ -76,8 +76,8 @@ def test_grid_columns_follow_width(qtbot, make_server):
 
 
 def test_dashboard_stretches_seven_pixels_per_side(qtbot, make_server):
-    from mcsc_gui.ui.pages.dashboard import DASHBOARD_SIDE_INSET  # noqa: PLC0415
-    from mcsc_gui.ui.theme.tokens import TOKENS  # noqa: PLC0415
+    from breeze.ui.pages.dashboard import DASHBOARD_SIDE_INSET  # noqa: PLC0415
+    from breeze.ui.theme.tokens import TOKENS  # noqa: PLC0415
 
     page, events, _registry = make_dashboard(qtbot, [make_server()])
     try:
@@ -131,7 +131,7 @@ def test_card_menu_has_edit_clone_delete(qtbot, make_server):
 
 
 def test_card_menu_disables_clone_and_delete_when_not_stopped_or_busy(qtbot, make_server):
-    from mcsc_gui.core import server_manager as sm  # pylint: disable=import-outside-toplevel
+    from breeze.core import server_manager as sm  # pylint: disable=import-outside-toplevel
 
     server = make_server()
     page, events, _registry = make_dashboard(qtbot, [server])
@@ -212,8 +212,8 @@ def test_card_menu_delete_works_with_mouse_and_keyboard(qtbot, make_server):
 
 
 def test_card_menu_toggles_auto_start(qtbot, make_server, tmp_path, monkeypatch):
-    from mcsc_gui.core import server_manager as sm  # pylint: disable=import-outside-toplevel
-    from mcsc_gui.core.server_prefs import ServerPrefs  # pylint: disable=import-outside-toplevel
+    from breeze.core import server_manager as sm  # pylint: disable=import-outside-toplevel
+    from breeze.core.server_prefs import ServerPrefs  # pylint: disable=import-outside-toplevel
 
     monkeypatch.setattr(sm, "prefs", ServerPrefs(tmp_path / "prefs.json"))
     server = make_server()

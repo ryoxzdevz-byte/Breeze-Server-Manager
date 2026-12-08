@@ -4,9 +4,9 @@ import asyncio
 
 import pytest
 
-from mcsc import ServerState
+from breeze_core import ServerState
 
-from mcsc_gui.core import server_manager as sm
+from breeze.core import server_manager as sm
 from test_backups import app, make_registered  # noqa: F401  pylint: disable=unused-import
 from test_clone import make_paper
 

@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from mcsc import (
+from breeze_core import (
     BackupKind,
     EulaNotAcceptedError,
     ForgeServer,
@@ -20,11 +20,11 @@ from mcsc import (
     VanillaServer,
     VersionCatalog,
 )
-from mcsc.exceptions import DownloadError, ServerRunningError
+from breeze_core.exceptions import DownloadError, ServerRunningError
 
-from mcsc_gui.core import config_autofix
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core.notifier import NullNotifier, get_notifier, set_notifier
+from breeze.core import config_autofix
+from breeze.core import server_manager as sm
+from breeze.core.notifier import NullNotifier, get_notifier, set_notifier
 
 
 class CoreIsolationTests(unittest.TestCase):
@@ -32,10 +32,10 @@ class CoreIsolationTests(unittest.TestCase):
         # Fresh interpreter: the test session itself may already have imported Qt.
         code = (
             "import sys\n"
-            "import mcsc_gui.core.server_manager, mcsc_gui.core.migration\n"
-            "import mcsc_gui.core.config_autofix, mcsc_gui.core.notifier\n"
-            "import mcsc_gui.core.async_bridge\n"
-            "import mcsc_gui.core.user_settings, mcsc_gui.core.logger\n"
+            "import breeze.core.server_manager, breeze.core.migration\n"
+            "import breeze.core.config_autofix, breeze.core.notifier\n"
+            "import breeze.core.async_bridge\n"
+            "import breeze.core.user_settings, breeze.core.logger\n"
             "bad = sorted({m.split('.')[0] for m in sys.modules} & {'nicegui', 'PySide6', 'webview'})\n"
             "print(','.join(bad))\n"
         )
@@ -441,7 +441,7 @@ class DeferredUninstallTests(unittest.TestCase):
     """Queued addon removals are applied on real state transitions, not on a timer."""
 
     def setUp(self):
-        from mcsc_gui.core import modrinth  # pylint: disable=import-outside-toplevel
+        from breeze.core import modrinth  # pylint: disable=import-outside-toplevel
 
         self.modrinth = modrinth
         self.tmp = tempfile.TemporaryDirectory()

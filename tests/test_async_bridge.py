@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from mcsc_gui.core.async_bridge import AsyncBridge
+from breeze.core.async_bridge import AsyncBridge
 
 
 @pytest.fixture
@@ -53,7 +53,7 @@ def test_call_runs_blocking_function_off_the_loop(bridge):
 
 
 def test_subprocess_from_bridge_thread(bridge):
-    # pymcsc runs Java through asyncio subprocesses: they must work from the
+    # breeze_core runs Java through asyncio subprocesses: they must work from the
     # bridge thread (needs the proactor loop on Windows).
     async def run():
         proc = await asyncio.create_subprocess_exec(

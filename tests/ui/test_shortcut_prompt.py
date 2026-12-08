@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from mcsc_gui.core import shortcuts
-from mcsc_gui.core import user_settings as us
-from mcsc_gui.ui.dialogs import shortcut as prompt
-from mcsc_gui.ui.dialogs.app_settings import AppSettingsDialog
-from mcsc_gui.ui.dialogs.shortcut import ShortcutPromptDialog
+from breeze.core import shortcuts
+from breeze.core import user_settings as us
+from breeze.ui.dialogs import shortcut as prompt
+from breeze.ui.dialogs.app_settings import AppSettingsDialog
+from breeze.ui.dialogs.shortcut import ShortcutPromptDialog
 
 
 @pytest.fixture

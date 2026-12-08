@@ -5,9 +5,9 @@ import json
 
 import pytest
 
-from mcsc.files import read_config_file, write_config_file
+from breeze_core.files import read_config_file, write_config_file
 
-from mcsc_gui.core import player_records, server_manager
+from breeze.core import player_records, server_manager
 
 
 class FakeServer:

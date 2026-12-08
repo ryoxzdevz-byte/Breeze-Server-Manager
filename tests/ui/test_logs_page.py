@@ -1,7 +1,7 @@
 import os
 from types import SimpleNamespace
 
-from mcsc_gui.ui.pages.logs_page import LogsPage
+from breeze.ui.pages.logs_page import LogsPage
 
 
 def test_logs_page_lists_files_and_lines_newest_first(qtbot, tmp_path):

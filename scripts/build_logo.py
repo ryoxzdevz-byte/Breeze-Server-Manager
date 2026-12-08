@@ -1,6 +1,6 @@
 """Rasterize ``static/logo.svg`` into the bitmap assets the app ships.
 
-Outputs (in ``src/mcsc_gui/static``):
+Outputs (in ``src/breeze/static``):
 - ``logo.ico``  multi-size Windows icon (16-256 px), used as the window icon
 - ``logo-512.png``  large square icon, for stores/README/installers
 - ``logo.png``  256 px square icon, for places that want a plain PNG
@@ -22,7 +22,7 @@ from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QRectF, Qt  # noqa: E
 from PySide6.QtGui import QGuiApplication, QImage, QPainter  # noqa: E402
 from PySide6.QtSvg import QSvgRenderer  # noqa: E402
 
-STATIC = Path(__file__).resolve().parents[1] / "src" / "mcsc_gui" / "static"
+STATIC = Path(__file__).resolve().parents[1] / "src" / "breeze" / "static"
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 
 

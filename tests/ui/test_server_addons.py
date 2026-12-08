@@ -7,18 +7,18 @@ from PySide6.QtGui import QImage
 from PySide6.QtNetwork import QNetworkReply, QNetworkRequest
 from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton
 
-from mcsc import ForgeServer, MohistServer, ServerConfig, ServerType
+from breeze_core import ForgeServer, MohistServer, ServerConfig, ServerType
 
-from mcsc_gui.core import modrinth
-from mcsc_gui.ui.pages import server_addons
-from mcsc_gui.ui.pages.server_addons import (
+from breeze.core import modrinth
+from breeze.ui.pages import server_addons
+from breeze.ui.pages.server_addons import (
     AddonCard,
     AddonIcon,
     ServerInstalledPage,
     ServerModsPage,
     ServerPluginsPage,
 )
-from mcsc_gui.ui.server_events import ServerEvents
+from breeze.ui.server_events import ServerEvents
 
 
 def _direct_run_blocking(monkeypatch):

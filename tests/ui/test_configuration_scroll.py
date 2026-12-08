@@ -5,10 +5,10 @@ from unittest import mock
 import pytest
 from PySide6.QtCore import Qt
 
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.ui.pages import server_configuration as config_page
-from mcsc_gui.ui.server_events import ServerEvents
+from breeze.core import server_manager as sm
+from breeze.core.server_prefs import ServerPrefs
+from breeze.ui.pages import server_configuration as config_page
+from breeze.ui.server_events import ServerEvents
 
 
 @pytest.fixture
@@ -30,7 +30,7 @@ def many_files(count=40):
 
 
 def open_page(qtbot, make_server, events, files, size=(700, 380)):
-    from mcsc_gui.ui.pages.server_configuration import ServerConfigurationPage
+    from breeze.ui.pages.server_configuration import ServerConfigurationPage
 
     server = make_server()
     events.attach(server)

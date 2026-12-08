@@ -2,7 +2,7 @@
 
 import sys
 
-from mcsc_gui.core import screenshot
+from breeze.core import screenshot
 
 
 def test_screenshot_is_skipped_outside_windows(monkeypatch):

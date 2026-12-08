@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from mcsc import PaperServer, ServerConfig, ServerType
+from breeze_core import PaperServer, ServerConfig, ServerType
 
-from mcsc_gui.core import players
-from mcsc_gui.core.players import PlayerStatus, PlayerTracker
+from breeze.core import players
+from breeze.core.players import PlayerStatus, PlayerTracker
 
 
 @pytest.fixture

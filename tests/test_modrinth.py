@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from mcsc import ServerType
-from mcsc.exceptions import DownloadError
+from breeze_core import ServerType
+from breeze_core.exceptions import DownloadError
 
-from mcsc_gui.core import modrinth
+from breeze.core import modrinth
 
 
 def test_loader_and_kind_mapping():

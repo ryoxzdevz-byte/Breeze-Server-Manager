@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from mcsc import ForgeServer, PaperServer, ServerConfig, ServerType
-from mcsc.servers.base import LOW_MEMORY_JVM_FLAGS
+from breeze_core import ForgeServer, PaperServer, ServerConfig, ServerType
+from breeze_core.servers.base import LOW_MEMORY_JVM_FLAGS
 
 
 def _config(tmp_path: Path, ram_gb: int):

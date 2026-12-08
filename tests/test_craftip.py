@@ -4,22 +4,22 @@ import asyncio
 from pathlib import Path
 from unittest import mock
 
-from mcsc import ServerState, ServerType
-from mcsc.servers import SERVER_CLASSES
-from mcsc import versions
+from breeze_core import ServerState, ServerType
+from breeze_core.servers import SERVER_CLASSES
+from breeze_core import versions
 
-from mcsc_gui.core import craftip
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core import user_settings
-from mcsc_gui.core.craftip.identity import PrivateKey, create_challenge
-from mcsc_gui.core.craftip.protocol import (
+from breeze.core import craftip
+from breeze.core import server_manager as sm
+from breeze.core import user_settings
+from breeze.core.craftip.identity import PrivateKey, create_challenge
+from breeze.core.craftip.protocol import (
     Data,
     ProxyHello,
     decode_packet,
     encode_packet,
 )
-from mcsc_gui.core.craftip.relay import RelayServer
-from mcsc_gui.core.craftip.tunnel import TunnelClient
+from breeze.core.craftip.relay import RelayServer
+from breeze.core.craftip.tunnel import TunnelClient
 
 from test_backups import app, make_registered  # noqa: F401  pylint: disable=unused-import
 
@@ -291,7 +291,7 @@ def test_catalog_shows_versions_when_a_fork_has_no_stable_release(monkeypatch):
 
 
 def test_tunnel_uses_the_configured_interface_and_retries_a_booting_server(monkeypatch):
-    from mcsc_gui.core.craftip import tunnel
+    from breeze.core.craftip import tunnel
 
     assert tunnel._local_host(None) == "127.0.0.1"  # pylint: disable=protected-access
     assert tunnel._local_host("0.0.0.0") == "127.0.0.1"

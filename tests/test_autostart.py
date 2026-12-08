@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from mcsc_gui.core import autostart
-from mcsc_gui.core import shortcuts
-from mcsc_gui.core import user_settings as us
+from breeze.core import autostart
+from breeze.core import shortcuts
+from breeze.core import user_settings as us
 
 PYTHONW = r"C:\Program Files\Breeze\python\pythonw.exe"
 
@@ -67,7 +67,7 @@ class FakeWinreg:
 @pytest.fixture
 def launcher(monkeypatch):
     state = {"exe": PYTHONW}
-    monkeypatch.setattr(shortcuts, "launch_command", lambda: (state["exe"], ["-m", "mcsc_gui"]))
+    monkeypatch.setattr(shortcuts, "launch_command", lambda: (state["exe"], ["-m", "breeze"]))
     monkeypatch.delenv(autostart.DISABLE_ENV, raising=False)
     monkeypatch.setattr(autostart, "default_disabled", lambda: False)
     return state
@@ -95,7 +95,7 @@ def settings(monkeypatch, tmp_path: Path):
 
 
 def test_command_starts_in_background(launcher):
-    assert autostart.command() == f'"{PYTHONW}" -m mcsc_gui --background'
+    assert autostart.command() == f'"{PYTHONW}" -m breeze --background'
 
 
 def test_windows_enable_disable(windows):
@@ -121,13 +121,20 @@ def test_windows_task_manager_choice_is_read_and_cleared_on_enable(windows):
     assert autostart.is_enabled()
 
     autostart.disable()
-    assert windows.approved_value() is None
+    assert windows.approved_value()[0] == 0x03  # remembered, so the installer won't re-add it
 
 
 def test_sync_first_run_enables_by_default(windows, settings):
     autostart.sync(settings)
     assert settings.user_settings["start_with_os"] is True
     assert windows.run_value() == autostart.command()
+
+
+def test_sync_first_run_keeps_a_task_manager_disabled_choice(windows, settings):
+    windows.disable_from_task_manager()  # the installer saw it and didn't create the entry
+    autostart.sync(settings)
+    assert settings.user_settings["start_with_os"] is True
+    assert windows.run_value() is None  # never re-created against the user's choice
 
 
 def test_sync_first_run_respects_dev_opt_out(windows, settings, monkeypatch):

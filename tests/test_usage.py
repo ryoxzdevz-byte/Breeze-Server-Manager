@@ -1,7 +1,7 @@
 """TPS/mspt parsing from the different server families."""
 
-from mcsc_gui.ui import usage
-from mcsc_gui.ui.usage import UsageHistory
+from breeze.ui import usage
+from breeze.ui.usage import UsageHistory
 
 
 def test_forge_tps_line_fills_tps_and_tick_time():

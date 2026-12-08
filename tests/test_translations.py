@@ -1,7 +1,7 @@
 """The language can be changed while the app runs."""
 
-from mcsc_gui.core import translations
-from mcsc_gui.core.translations import current_language, set_language, translate
+from breeze.core import translations
+from breeze.core.translations import current_language, set_language, translate
 
 
 def test_set_language_changes_the_translations():

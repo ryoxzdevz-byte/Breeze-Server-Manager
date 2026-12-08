@@ -1,5 +1,5 @@
-from mcsc_gui.core import ansi, players
-from mcsc_gui.core.ansi import DEFAULT, Style
+from breeze.core import ansi, players
+from breeze.core.ansi import DEFAULT, Style
 
 ESC = "\x1b"
 # A line of Paper's /help output, as in the console

@@ -134,7 +134,7 @@ jobs:
           new = os.environ["VERSION"]
           with open("pyproject.toml", "rb") as f:
               current = tomllib.load(f)["project"]["version"]
-          path = "src/mcsc_gui/static/changelog.json"
+          path = "src/breeze/static/changelog.json"
           try:
               with open(path, encoding="utf-8") as f:
                   versions = {r.get("version") for r in json.load(f).get("releases", [])}

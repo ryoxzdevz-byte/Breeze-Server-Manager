@@ -16,12 +16,12 @@ sys.path.insert(0, str(ROOT / "src"))
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "scratch" / "shots")
 OUT.mkdir(parents=True, exist_ok=True)
 
-TMP = tempfile.mkdtemp(prefix="mcsc-smoke-")
+TMP = tempfile.mkdtemp(prefix="breeze-smoke-")
 import appdirs  # noqa: E402
 
 appdirs.user_data_dir = lambda *a, **k: TMP  # isolate every data path
 
-from mcsc import ServerConfig, ServerType, VanillaServer  # noqa: E402
+from breeze_core import ServerConfig, ServerType, VanillaServer  # noqa: E402
 
 FAKE = (
     "import sys,time\n"
@@ -34,23 +34,23 @@ FAKE = (
     "    if cmd=='stop': print('[12:01:00] [Server thread/INFO]: Stopping server', flush=True); break\n"
     "    print(f'[12:00:50] [Server thread/INFO]: There are 0 of a max of 20 players online: ({cmd})', flush=True)\n"
 )
-from mcsc import ForgeServer, PaperServer  # noqa: E402
+from breeze_core import ForgeServer, PaperServer  # noqa: E402
 
 for _cls in (VanillaServer, PaperServer, ForgeServer):
     _cls.build_command = lambda self: [sys.executable, "-u", "-c", FAKE]
 
-import mcsc_gui.telemetry as telemetry  # noqa: E402
+import breeze.telemetry as telemetry  # noqa: E402
 
 telemetry.TelemetryClient._send = lambda self, payload: True  # no network
-import mcsc_gui.ui.dialogs.update_app as update_app  # noqa: E402
+import breeze.ui.dialogs.update_app as update_app  # noqa: E402
 
 update_app.check_for_updates = lambda: True  # pretend an update exists
 
 from PySide6.QtCore import QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from mcsc_gui import qt_main  # noqa: E402
-from mcsc_gui.core import server_manager as sm  # noqa: E402
+from breeze import qt_main  # noqa: E402
+from breeze.core import server_manager as sm  # noqa: E402
 
 # Two servers: one installed (eula + server.properties), one fresh
 for name, sid, kind, ram in (("Survival", "s1", ServerType.PAPER, 4),
@@ -75,13 +75,13 @@ def step(delay_ms):
 
 
 def shot(name):
-    window = QApplication.instance().property("mcsc_window")
+    window = QApplication.instance().property("breeze_window")
     window.grab().save(str(OUT / f"{name}.png"))
     print("shot", name)
 
 
 def window():
-    return QApplication.instance().property("mcsc_window")
+    return QApplication.instance().property("breeze_window")
 
 
 @step(1200)
@@ -119,7 +119,7 @@ def editor_shot():
 @step(1500)
 def create_dialog():
     shot("05_create_dialog")
-    from mcsc_gui.ui.widgets.overlay_dialog import OverlayDialog
+    from breeze.ui.widgets.overlay_dialog import OverlayDialog
     for d in window().centralWidget().findChildren(OverlayDialog):
         d.reject()
     window().navigator.back()
@@ -134,7 +134,7 @@ def edit_dialog():
 @step(800)
 def edit_shot():
     shot("06_edit_dialog")
-    from mcsc_gui.ui.widgets.overlay_dialog import OverlayDialog
+    from breeze.ui.widgets.overlay_dialog import OverlayDialog
     for d in window().centralWidget().findChildren(OverlayDialog):
         d.reject()
     window().close()  # servers running -> confirmation
@@ -143,7 +143,7 @@ def edit_shot():
 @step(800)
 def quit_confirm():
     shot("07_quit_confirm")
-    from mcsc_gui.ui.dialogs.confirm_quit import ConfirmQuitDialog
+    from breeze.ui.dialogs.confirm_quit import ConfirmQuitDialog
     for d in window().centralWidget().findChildren(ConfirmQuitDialog):
         d.accept()
 
@@ -160,7 +160,7 @@ original_init = qt_main.MainWindow.__init__
 
 def patched_init(self, *a, **k):
     original_init(self, *a, **k)
-    QApplication.instance().setProperty("mcsc_window", self)
+    QApplication.instance().setProperty("breeze_window", self)
     run_steps()
 
 

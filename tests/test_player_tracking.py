@@ -1,9 +1,9 @@
 """Player tracking in the server manager: preference, Query turned on at start, trackers."""
 
-from mcsc import ServerState
+from breeze_core import ServerState
 
-from mcsc_gui.core import players
-from mcsc_gui.core import server_manager as sm
+from breeze.core import players
+from breeze.core import server_manager as sm
 from test_backups import app, make_registered  # noqa: F401  pylint: disable=unused-import
 from test_clone import make_paper
 

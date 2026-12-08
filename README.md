@@ -4,7 +4,8 @@
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](./LICENSE)
 
-Breeze is a desktop app for creating and managing Minecraft servers on your PC. It combines the **Online Minecraft Hosting Providers** Qt experience with **CraftIP** tunneling, so you can run servers, manage configs/addons/players/backups, and share a server through a stable CraftIP address from one app.
+Breeze is a desktop app for creating and managing Minecraft servers on your PC. It combines the **Minecraft Server Creator** Qt experience with **CraftIP** tunneling, so you can run servers, manage configs/addons/players/backups, and share a server through a stable CraftIP address from one app.
+
 
 This repository is the fresh home of Breeze, starting at **v0.4**: one clean first release with the current app, its code and nothing from the old project history.
 
@@ -18,13 +19,15 @@ This repository is the fresh home of Breeze, starting at **v0.4**: one clean fir
 
 ## What's new in v0.4
 
+- **Fully Breeze** - packages, installer and data folder use the new name; servers, settings and logs from older installs are migrated automatically on first run.
 - **Add mods and plugins from a file** - pick a jar you already have and Breeze reads its metadata, identifies it on Modrinth and CurseForge, and installs the required dependencies it finds in either catalog.
 - **Live Stats is tighter** - the `LIVE STATS` label sits right above its tiles, with no empty band above or below it.
 - **Mods and Plugins load much faster** - catalog requests reuse connections, answers are cached in memory for a few minutes, and update checks for installed add-ons run as one parallel batch instead of one request per row.
 - **Player faces are fixed** - offline-mode players are resolved by name (their v3 UUID has no Crafatar face), and every downloaded skin is cached on disk so it stays after the first load.
 - **Discord controls follow the server live** - `Stopped`, `Starting`, `Online` and `Stopping` are reflected in `/info`, and Start/Stop/Restart enable only when they can actually work.
+- **Bots ready at login** - the installer registers the background start entry, so Discord bots can come online when Windows starts, even before Breeze is opened for the first time.
 - **Config editing is friendly** - switches for booleans, sliders and steppers for numbers, dropdowns for choices, and a real plain-language explanation with default and safe range for every setting.
-- **A calmer, modern shell** - softer surfaces, wider radii, cleaner navigation and no side accent lines on buttons, cards or server indicators.
+- **A calmer, modern shell** - the navigation rail now sits on the right, page and menu changes cross-fade, surfaces are softer, radii are wider, and there are no side accent lines on buttons, cards or server indicators.
 - **App Settings redesigned** - a sectioned two-pane sheet with quick access to the changelog, app logs and the desktop shortcut.
 
 ## What Breeze can do
@@ -144,9 +147,9 @@ The bot only needs the default intents; do not enable privileged intents for thi
 
 ## Project structure
 
-- `src/mcsc_gui/` - desktop GUI (PySide6/Qt), pages, widgets, translations, settings, update flow.
-- `src/mcsc/` - vendored/extended `pymcsc` library imported as `mcsc`.
-- `src/mcsc_gui/core/craftip/` - CraftIP protocol/tunnel integration.
+- `src/breeze/` - desktop GUI (PySide6/Qt), pages, widgets, translations, settings, update flow.
+- `src/breeze_core/` - vendored/extended server-management library (imported as `breeze_core`).
+- `src/breeze/core/craftip/` - CraftIP protocol/tunnel integration.
 - `installer/` - Windows installer build scripts.
 - `tests/` - automated tests.
 
@@ -154,14 +157,14 @@ The bot only needs the default intents; do not enable privileged intents for thi
 
 Breeze includes and builds on work from multiple projects. You must follow the applicable licenses.
 
-### Minecraft Server Creator (MCSC)
+### Minecraft Server Creator
 
 - Upstream project: [ddavidel/minecraft-server-creator](https://github.com/ddavidel/minecraft-server-creator)
 - License: **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**
 - License text: https://creativecommons.org/licenses/by-nc-sa/4.0/
 - Local license file: [LICENSE](./LICENSE)
 
-Breeze preserves MCSC attribution and is distributed under the CC BY-NC-SA 4.0 licensing terms applicable to the MCSC-derived project. If you share or adapt this project, follow CC BY-NC-SA 4.0 requirements: give appropriate credit, indicate changes, do not use it for commercial purposes, and distribute adaptations under the same license.
+Breeze preserves the attribution of the Minecraft Server Creator project and is distributed under the CC BY-NC-SA 4.0 licensing terms applicable to this derived work. If you share or adapt this project, follow CC BY-NC-SA 4.0 requirements: give appropriate credit, indicate changes, do not use it for commercial purposes, and distribute adaptations under the same license.
 
 ### CraftIP
 

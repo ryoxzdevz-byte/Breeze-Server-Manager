@@ -29,8 +29,8 @@ parser.add_argument("--out", default=str(ROOT / "assets" / "screenshots"))
 ARGS = parser.parse_args()
 
 # ----------------------------------------------------- isolated data folder
-# Must happen before anything imports mcsc_gui (paths are computed at import).
-DATA = Path(tempfile.mkdtemp(prefix="mcsc-screenshots-"))
+# Must happen before anything imports breeze (paths are computed at import).
+DATA = Path(tempfile.mkdtemp(prefix="breeze-screenshots-"))
 import appdirs  # noqa: E402
 
 appdirs.user_data_dir = lambda *_a, **_k: str(DATA)
@@ -38,26 +38,26 @@ appdirs.user_data_dir = lambda *_a, **_k: str(DATA)
 (DATA / "config" / "user_settings.json").write_text(
     json.dumps({"language": ARGS.lang, "shortcut_prompt_shown": True}), encoding="utf-8"
 )
-os.environ.pop("MCSC_DEBUG", None)
+os.environ.pop("BREEZE_DEBUG", None)
 
 sys.path.insert(0, str(ROOT / "src"))
 
 # pylint: disable=wrong-import-position
-from mcsc_gui._pymcsc_check import ensure_pymcsc  # noqa: E402
+from breeze._breeze_core_check import ensure_breeze_core  # noqa: E402
 
-ensure_pymcsc()
+ensure_breeze_core()
 
 from PySide6.QtCore import Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from mcsc import ResourceUsage, ServerConfig, ServerState, ServerType  # noqa: E402
+from breeze_core import ResourceUsage, ServerConfig, ServerState, ServerType  # noqa: E402
 
-from mcsc_gui import telemetry  # noqa: E402
-from mcsc_gui.config import settings as mcssettings  # noqa: E402
-from mcsc_gui.core import server_manager as sm  # noqa: E402
+from breeze import telemetry  # noqa: E402
+from breeze.config import settings as breeze_settings  # noqa: E402
+from breeze.core import server_manager as sm  # noqa: E402
 
-assert Path(mcssettings.DATA_DIR_PATH) == DATA, "data folder not isolated"
+assert Path(breeze_settings.DATA_DIR_PATH) == DATA, "data folder not isolated"
 
 # Nothing leaves the machine: no telemetry, no version lists, no update check
 telemetry.TelemetryClient._send = lambda self, payload: True  # pylint: disable=protected-access
@@ -65,14 +65,14 @@ DEMO_VERSIONS = ["1.21.4", "1.21.3", "1.21.1", "1.20.6", "1.20.4", "1.20.1", "1.
 sm.get_versions = lambda _type: list(DEMO_VERSIONS)
 sm.preload_versions = lambda: None
 
-from mcsc_gui.core.async_bridge import get_bridge  # noqa: E402
-from mcsc_gui.ui import tasks  # noqa: E402
-from mcsc_gui.ui.invoke import install_invoker  # noqa: E402
-from mcsc_gui.ui.main_window import MainWindow  # noqa: E402
-from mcsc_gui.ui.server_events import ServerEvents  # noqa: E402
-from mcsc_gui.ui.theme.fonts import load_fonts  # noqa: E402
-from mcsc_gui.ui.theme.qss import build_stylesheet  # noqa: E402
-from mcsc_gui.ui.usage import usage_history  # noqa: E402
+from breeze.core.async_bridge import get_bridge  # noqa: E402
+from breeze.ui import tasks  # noqa: E402
+from breeze.ui.invoke import install_invoker  # noqa: E402
+from breeze.ui.main_window import MainWindow  # noqa: E402
+from breeze.ui.server_events import ServerEvents  # noqa: E402
+from breeze.ui.theme.fonts import load_fonts  # noqa: E402
+from breeze.ui.theme.qss import build_stylesheet  # noqa: E402
+from breeze.ui.usage import usage_history  # noqa: E402
 
 # --------------------------------------------------------------- demo data
 
@@ -206,7 +206,7 @@ def main() -> int:
     events.attach_all(servers)
     window = MainWindow(events, bridge)
     tasks.configure(bridge, window.toasts)
-    window.resize(1240, 660)
+    window.resize(1260, 680)
     window.show()
 
     out = Path(ARGS.out)

@@ -1,8 +1,8 @@
 """CurseForge catalog through the public api.curse.tools mirror."""
 
-from mcsc import ServerType
+from breeze_core import ServerType
 
-from mcsc_gui.core import curseforge
+from breeze.core import curseforge
 
 
 def test_search_maps_results_and_uses_loader_and_game_version(monkeypatch):

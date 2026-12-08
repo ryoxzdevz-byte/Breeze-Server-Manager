@@ -4,16 +4,16 @@ from unittest import mock
 
 import pytest
 
-from mcsc import ArchiveInfo, Backup, BackupKind, BackupManifest, DetectedServer, ServerType
+from breeze_core import ArchiveInfo, Backup, BackupKind, BackupManifest, DetectedServer, ServerType
 
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.ui.dialogs.app_settings import AppSettingsDialog
-from mcsc_gui.ui.dialogs.confirm_quit import ConfirmQuitDialog, ShutdownDialog
-from mcsc_gui.ui.dialogs.delete_server import DeleteServerDialog
-from mcsc_gui.ui.dialogs.import_server import ImportServerDialog
-from mcsc_gui.ui.dialogs.restore_backup import RestoreBackupDialog
-from mcsc_gui.ui.widgets.backup_list import format_size
+from breeze.core import server_manager as sm
+from breeze.core.server_prefs import ServerPrefs
+from breeze.ui.dialogs.app_settings import AppSettingsDialog
+from breeze.ui.dialogs.confirm_quit import ConfirmQuitDialog, ShutdownDialog
+from breeze.ui.dialogs.delete_server import DeleteServerDialog
+from breeze.ui.dialogs.import_server import ImportServerDialog
+from breeze.ui.dialogs.restore_backup import RestoreBackupDialog
+from breeze.ui.widgets.backup_list import format_size
 
 
 def make_backup(server, kind=BackupKind.MANUAL, version="1.21.4", name="20261120-101500"):
@@ -73,7 +73,7 @@ def test_import_archive(qtbot, host, bridge, make_server):
 
 
 def test_import_invalid_archive_shows_error(qtbot, host, bridge):
-    from mcsc import InvalidArchiveError  # pylint: disable=import-outside-toplevel
+    from breeze_core import InvalidArchiveError  # pylint: disable=import-outside-toplevel
 
     dialog = ImportServerDialog(host)
     dialog.open()

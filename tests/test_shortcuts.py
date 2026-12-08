@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from mcsc_gui.core import shortcuts
+from breeze.core import shortcuts
 
 
 @pytest.fixture
@@ -13,7 +13,7 @@ def linux(monkeypatch, tmp_path: Path):
     monkeypatch.setattr(shortcuts.platform, "system", lambda: "Linux")
     monkeypatch.setattr(shortcuts, "_linux_desktop_dir", lambda: tmp_path / "Desktop")
     monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "share"))
-    monkeypatch.setattr(shortcuts, "user_data_dir", lambda _name: str(tmp_path / "data"))
+    monkeypatch.setattr(shortcuts, "data_dir", lambda: str(tmp_path / "data"))
     monkeypatch.setattr(shortcuts.shutil, "which", lambda _cmd: None)
     return tmp_path
 
@@ -26,7 +26,7 @@ def test_desktop_exec_quoting():
 
 def test_launch_command_runs_the_module():
     executable, args = shortcuts.launch_command()
-    assert args == ["-m", "mcsc_gui"]
+    assert args == ["-m", "breeze"]
     if platform.system() == "Windows" and Path(sys.executable).with_name("pythonw.exe").exists():
         assert Path(executable).name.lower() == "pythonw.exe"  # no console window
 
@@ -42,7 +42,7 @@ def test_create_linux_shortcuts(linux):
     assert shortcuts.desktop_shortcut_exists()
     entry = desktop.read_text(encoding="utf-8")
     assert "Name=Breeze" in entry
-    assert "-m mcsc_gui" in entry
+    assert "-m breeze" in entry
     icon = linux / "data" / "icons" / "logo-512.png"
     assert f"Icon={icon}" in entry
     assert icon.stat().st_size > 0  # copied out of the package
@@ -62,7 +62,7 @@ def test_unsupported_platform(monkeypatch):
 
 @pytest.mark.skipif(platform.system() != "Windows", reason="Windows .lnk")
 def test_create_windows_lnk(tmp_path: Path, monkeypatch):
-    monkeypatch.setattr(shortcuts, "user_data_dir", lambda _name: str(tmp_path / "data"))
+    monkeypatch.setattr(shortcuts, "data_dir", lambda: str(tmp_path / "data"))
     path = tmp_path / "Breeze.lnk"
     shortcuts._create_windows_shortcut(path, shortcuts._install_icon())
     assert path.exists() and path.stat().st_size > 0

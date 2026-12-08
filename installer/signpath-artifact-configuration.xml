@@ -6,7 +6,7 @@
   The GitHub artifact uploaded by .github/workflows/installer.yml is a zip with
   a single file, breeze-setup-<version>.exe, at its root: it gets an Authenticode
   signature. Product name/version restrictions (required by SignPath
-  Foundation) check the VersionInfo that installer/mcsc.iss writes.
+  Foundation) check the VersionInfo that installer/breeze.iss writes.
 -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>

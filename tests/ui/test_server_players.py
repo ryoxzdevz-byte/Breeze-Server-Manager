@@ -8,12 +8,12 @@ from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QObject, Signal
 from PySide6.QtGui import QImage
 from PySide6.QtNetwork import QNetworkReply
 
-from mcsc_gui.core import player_records, players
-from mcsc_gui.core.players import PlayerStatus
-from mcsc_gui.ui.pages import server_players, server_whitelist
-from mcsc_gui.ui.pages.server_players import ServerPlayersPage
-from mcsc_gui.ui.pages.server_whitelist import ServerWhitelistPage
-from mcsc_gui.ui.server_events import ServerEvents
+from breeze.core import player_records, players
+from breeze.core.players import PlayerStatus
+from breeze.ui.pages import server_players, server_whitelist
+from breeze.ui.pages.server_players import ServerPlayersPage
+from breeze.ui.pages.server_whitelist import ServerWhitelistPage
+from breeze.ui.server_events import ServerEvents
 
 
 @pytest.fixture

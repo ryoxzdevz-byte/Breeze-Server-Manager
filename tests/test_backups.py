@@ -1,4 +1,4 @@
-"""Backup, restore, export and import through the app core (pymcsc does the archiving)."""
+"""Backup, restore, export and import through the app core (breeze_core does the archiving)."""
 
 import asyncio
 import hashlib
@@ -8,7 +8,7 @@ from unittest import mock
 
 import pytest
 
-from mcsc import (
+from breeze_core import (
     BackupKind,
     IncompatibleBackupError,
     InsufficientDiskSpaceError,
@@ -23,10 +23,10 @@ from mcsc import (
     UnsupportedArchiveVersionError,
 )
 
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core.notifier import set_notifier
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.core.user_settings import TYPES_CONVERTION
+from breeze.core import server_manager as sm
+from breeze.core.notifier import set_notifier
+from breeze.core.server_prefs import ServerPrefs
+from breeze.core.user_settings import TYPES_CONVERTION
 
 
 class Recorder:

@@ -5,13 +5,13 @@ from unittest import mock
 import pytest
 from PySide6.QtWidgets import QLabel
 
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core import user_settings as us
-from mcsc_gui.core.changelog import parse_changelog
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.ui.dialogs import whats_new as wn
-from mcsc_gui.ui.dialogs.app_settings import AppSettingsDialog
-from mcsc_gui.ui.dialogs.whats_new import WhatsNewDialog
+from breeze.core import server_manager as sm
+from breeze.core import user_settings as us
+from breeze.core.changelog import parse_changelog
+from breeze.core.server_prefs import ServerPrefs
+from breeze.ui.dialogs import whats_new as wn
+from breeze.ui.dialogs.app_settings import AppSettingsDialog
+from breeze.ui.dialogs.whats_new import WhatsNewDialog
 
 NOTES = parse_changelog({"releases": [
     {"version": v, "date": "2026-11-21",
@@ -168,10 +168,10 @@ def test_settings_app_logs_button(qtbot, host, settings_file):
 
 @pytest.fixture
 def window(qtbot, bridge, tmp_path, settings_file, monkeypatch):
-    from mcsc import ServerManager  # pylint: disable=import-outside-toplevel
+    from breeze_core import ServerManager  # pylint: disable=import-outside-toplevel
 
-    from mcsc_gui.ui import main_window as mw  # pylint: disable=import-outside-toplevel
-    from mcsc_gui.ui.server_events import ServerEvents  # pylint: disable=import-outside-toplevel
+    from breeze.ui import main_window as mw  # pylint: disable=import-outside-toplevel
+    from breeze.ui.server_events import ServerEvents  # pylint: disable=import-outside-toplevel
 
     events_sent = []
 

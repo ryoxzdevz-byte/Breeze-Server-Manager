@@ -11,7 +11,7 @@ Run it in the release PR (``develop -> main``)::
 It reads the conventional commits (``feat(scope): subject (#12)``) since the
 last tag, proposes the next version (major for breaking changes, minor if
 there's a ``feat``, patch otherwise) and adds a draft entry at the top of
-``src/mcsc_gui/static/changelog.json``. The draft is a starting point: rewrite
+``src/breeze/static/changelog.json``. The draft is a starting point: rewrite
 it in user-facing language, remove internal changes and add the translations.
 
 Standard library + git only: this script is not part of the app.
@@ -30,7 +30,7 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CHANGELOG_PATH = ROOT / "src" / "mcsc_gui" / "static" / "changelog.json"
+CHANGELOG_PATH = ROOT / "src" / "breeze" / "static" / "changelog.json"
 PYPROJECT_PATH = ROOT / "pyproject.toml"
 
 _COMMIT_RE = re.compile(

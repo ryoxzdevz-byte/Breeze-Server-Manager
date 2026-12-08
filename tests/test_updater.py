@@ -7,13 +7,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from mcsc_gui import update, updater
+from breeze import update, updater
 
 
 def test_updater_only_uses_the_standard_library():
     # It must not keep open (import) the files pip is going to replace
     source = Path(updater.__file__).read_text(encoding="utf-8")
-    assert "mcsc_gui" not in source.split('"""', 2)[2].replace("mcsc_gui.update", "")
+    assert "breeze" not in source.split('"""', 2)[2].replace("breeze.update", "")
     assert "PySide6" not in source.split('"""', 2)[2]
 
 
@@ -44,9 +44,9 @@ def test_current_process_is_alive_and_dead_pid_is_not():
 
 
 def test_installed_version_from_pip_output():
-    output = ("Collecting crafty\n"
-              "Successfully installed crafty-2.2.0 pymcsc-0.2.0\n")
-    assert updater.installed_version(output, "crafty") == "2.2.0"
+    output = ("Collecting breeze\n"
+              "Successfully installed breeze-2.2.0 breeze_core-0.2.0\n")
+    assert updater.installed_version(output, "breeze") == "2.2.0"
     assert updater.installed_version("Requirement already satisfied", "x") is None
 
 
@@ -59,7 +59,7 @@ def test_translator_falls_back_to_english():
 
 def _args(**kw):
     return SimpleNamespace(**{"wait_pid": [], "python": sys.executable,
-                              "package": "crafty", "source": None, **kw})
+                              "package": "breeze", "source": None, **kw})
 
 
 def _events(job):
@@ -73,14 +73,14 @@ def test_job_reports_success_with_version():
     job = updater.UpdateJob(_args(), updater.Translator("en"), updater.Log(None))
 
     def fake_pip(_python, _package, on_line, *, source=None):
-        on_line("Successfully installed crafty-9.9.9")
+        on_line("Successfully installed breeze-9.9.9")
         return 0
 
     with mock.patch.object(updater, "run_pip", fake_pip):
         job.run()
     events = _events(job)
     assert events[-1] == ("done", "Version 9.9.9 is installed.")
-    assert ("line", "Successfully installed crafty-9.9.9") in events
+    assert ("line", "Successfully installed breeze-9.9.9") in events
 
 
 def test_job_reports_pip_failure_and_timeout(tmp_path):
@@ -110,8 +110,8 @@ def test_parse_args_reads_relaunch_json():
 
 
 def test_relaunch_command_keeps_options(tmp_path):
-    command = update.relaunch_command([r"C:\venv\Scripts\mcsc.exe", "--debug", "extra"])
-    assert command[1:] == ["-m", "mcsc_gui", "--debug"]
+    command = update.relaunch_command([r"C:\venv\Scripts\breeze.exe", "--debug", "extra"])
+    assert command[1:] == ["-m", "breeze", "--debug"]
 
     script = tmp_path / "start.py"
     script.write_text("", encoding="utf-8")
@@ -120,13 +120,13 @@ def test_relaunch_command_keeps_options(tmp_path):
 
 def test_updater_command_waits_for_app_and_launcher():
     command = update.updater_command("u.py", pid=11, launcher=22, lang="it",
-                                     icon=None, log="l.log", relaunch=["py", "-m", "mcsc_gui"])
+                                     icon=None, log="l.log", relaunch=["py", "-m", "breeze"])
     assert command[1:3] == ["-I", "u.py"]
     args = updater.parse_args(command[3:])
     assert args.wait_pid == [11, 22]
-    assert args.relaunch == ["py", "-m", "mcsc_gui"]
+    assert args.relaunch == ["py", "-m", "breeze"]
     assert args.lang == "it" and args.log == "l.log"
-    assert args.package == "crafty"
+    assert args.package == "breeze"
     assert args.source.startswith("https://github.com/ryoxzdevz-byte/Breeze-Server-Manager/")
 
 
@@ -149,11 +149,11 @@ def test_launch_updater_failure_returns_false(tmp_path):
 
 
 def test_launcher_pid_skips_venv_redirectors():
-    images = {2: r"C:\venv\Scripts\python.exe", 3: r"C:\venv\Scripts\mcsc.exe",
+    images = {2: r"C:\venv\Scripts\python.exe", 3: r"C:\venv\Scripts\breeze.exe",
               4: r"C:\Windows\explorer.exe"}
     parents = {1: 2, 2: 3, 3: 4}
     assert update.launcher_pid(1, parents, images.get) == 3
-    # Started with `python -m mcsc_gui` from a terminal: no launcher
+    # Started with `python -m breeze` from a terminal: no launcher
     images[3] = r"C:\Windows\System32\cmd.exe"
     assert update.launcher_pid(1, parents, images.get) is None
 
@@ -199,8 +199,8 @@ def test_latest_release_uses_the_github_tag_and_its_source_archive():
 
 def test_pip_command_installs_the_release_archive():
     source = "https://github.com/ryoxzdevz-byte/Breeze-Server-Manager/archive/refs/tags/v3.3.0.zip"
-    assert updater.pip_command("py", "crafty", source)[-1] == source
-    assert updater.pip_command("py", "crafty")[-1] == "crafty"
+    assert updater.pip_command("py", "breeze", source)[-1] == source
+    assert updater.pip_command("py", "breeze")[-1] == "breeze"
 
 
 # ------------------------------------------------- automatic update
@@ -256,8 +256,8 @@ def test_auto_update_never_raises():
 
 
 def test_installed_as_package():
-    assert update.installed_as_package(r"C:\Python\Lib\site-packages\mcsc_gui\update.py")
-    assert not update.installed_as_package(r"C:\repo\src\mcsc_gui\update.py")
+    assert update.installed_as_package(r"C:\Python\Lib\site-packages\breeze\update.py")
+    assert not update.installed_as_package(r"C:\repo\src\breeze\update.py")
 
 
 def test_silent_flag_reaches_the_updater():
@@ -268,11 +268,11 @@ def test_silent_flag_reaches_the_updater():
 
 
 def test_headless_reopens_the_app_even_when_pip_fails():
-    args = _args(relaunch=["py", "-m", "mcsc_gui", "--background"])
+    args = _args(relaunch=["py", "-m", "breeze", "--background"])
     with mock.patch.object(updater, "run_pip", lambda *_a, **_kw: 1), \
             mock.patch.object(updater, "relaunch") as reopen:
         assert updater.run_headless(args, updater.Translator("en"), updater.Log(None)) == 1
-    reopen.assert_called_once_with(["py", "-m", "mcsc_gui", "--background"])
+    reopen.assert_called_once_with(["py", "-m", "breeze", "--background"])
 
 
 def test_headless_doesnt_reopen_an_app_that_never_closed():
@@ -284,12 +284,12 @@ def test_headless_doesnt_reopen_an_app_that_never_closed():
 
 
 def test_relaunch_keeps_background_option():
-    command = update.relaunch_command([r"C:\venv\Scripts\mcsc.exe", "--background"])
+    command = update.relaunch_command([r"C:\venv\Scripts\breeze.exe", "--background"])
     assert command[-1] == "--background"
 
 
 def test_relaunch_can_force_or_drop_background():
-    argv = ["mcsc.exe", "--debug"]
+    argv = ["breeze.exe", "--debug"]
     assert update.relaunch_command(argv, background=True)[-2:] == ["--debug", "--background"]
     argv.append("--background")
     assert "--background" not in update.relaunch_command(argv, background=False)

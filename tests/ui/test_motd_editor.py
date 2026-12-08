@@ -1,6 +1,6 @@
 from PySide6.QtGui import QImage
 
-from mcsc_gui.ui.widgets.motd_editor import (
+from breeze.ui.widgets.motd_editor import (
     MotdEditor,
     join_motd,
     parse_motd,

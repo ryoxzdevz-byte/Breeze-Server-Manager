@@ -8,21 +8,21 @@ from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QApplication
 
-from mcsc import ResourceUsage, ServerState
+from breeze_core import ResourceUsage, ServerState
 
-from mcsc_gui.core import players
-from mcsc_gui.core import server_manager as sm
-from mcsc_gui.core.players import PlayerStatus
-from mcsc_gui.core.server_prefs import ServerPrefs
-from mcsc_gui.core.stats_history import StatsSample
-from mcsc_gui.ui.dialogs.stats_history import StatsHistoryDialog
-from mcsc_gui.ui.pages.config_editor import ConfigEditorPage
-from mcsc_gui.ui.pages.dashboard import DashboardPage
-from mcsc_gui.ui.pages.server_overview import ServerOverviewPage
-from mcsc_gui.ui.pages.server_settings import ServerSettingsPage
-from mcsc_gui.ui.server_events import ServerEvents
-from mcsc_gui.ui.usage import UsageHistory
-from mcsc_gui.ui.widgets.trend_chart import TrendChart, axis_labels, format_value, nice_ceiling
+from breeze.core import players
+from breeze.core import server_manager as sm
+from breeze.core.players import PlayerStatus
+from breeze.core.server_prefs import ServerPrefs
+from breeze.core.stats_history import StatsSample
+from breeze.ui.dialogs.stats_history import StatsHistoryDialog
+from breeze.ui.pages.config_editor import ConfigEditorPage
+from breeze.ui.pages.dashboard import DashboardPage
+from breeze.ui.pages.server_overview import ServerOverviewPage
+from breeze.ui.pages.server_settings import ServerSettingsPage
+from breeze.ui.server_events import ServerEvents
+from breeze.ui.usage import UsageHistory
+from breeze.ui.widgets.trend_chart import TrendChart, axis_labels, format_value, nice_ceiling
 
 
 @pytest.fixture
@@ -125,7 +125,7 @@ def test_overview_history_button_and_tiles_open_history(qtbot, server, events):
     page = ServerOverviewPage(server, events, history=UsageHistory(), backups=lambda _s: [])
     qtbot.addWidget(page)
     try:
-        with mock.patch("mcsc_gui.ui.pages.server_overview.StatsHistoryDialog") as dialog:
+        with mock.patch("breeze.ui.pages.server_overview.StatsHistoryDialog") as dialog:
             page.history_button.click()
             for tile in (page.players_tile, page.ram_tile, page.cpu_tile, page.read_tile,
                          page.write_tile):

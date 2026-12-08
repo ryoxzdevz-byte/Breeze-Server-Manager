@@ -1,5 +1,5 @@
 """
-Spike T004 (research R-002): pymcsc in an asyncio loop on a background thread,
+Spike T004 (research R-002): breeze_core in an asyncio loop on a background thread,
 with its console output shown in a Qt widget through signals.
 
     python scratch/spike_bridge.py          # fake server (python subprocess)
@@ -24,9 +24,9 @@ sys.path.insert(0, str(ROOT / "src"))
 from PySide6.QtCore import QObject, Signal  # noqa: E402
 from PySide6.QtWidgets import QApplication, QPlainTextEdit  # noqa: E402
 
-from mcsc import ServerManager, ServerState, ServerType, VanillaServer  # noqa: E402
+from breeze_core import ServerManager, ServerState, ServerType, VanillaServer  # noqa: E402
 
-from mcsc_gui.core.async_bridge import AsyncBridge  # noqa: E402
+from breeze.core.async_bridge import AsyncBridge  # noqa: E402
 
 
 class FakeServer(VanillaServer):
@@ -80,7 +80,7 @@ def main() -> None:
             server = await manager.create_async("spike", version, ServerType.VANILLA,
                                                 accept_eula=True, ram_gb=1)
         else:
-            from mcsc import ServerConfig  # pylint: disable=import-outside-toplevel
+            from breeze_core import ServerConfig  # pylint: disable=import-outside-toplevel
 
             server = FakeServer(ServerConfig("spike", "1.0", path=Path(tmp.name)))
 

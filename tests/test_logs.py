@@ -2,7 +2,7 @@ import gzip
 import os
 from types import SimpleNamespace
 
-from mcsc_gui.core import logs
+from breeze.core import logs
 
 
 def test_list_log_files_is_newest_first_and_reads_rotated_logs(tmp_path):

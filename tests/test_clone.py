@@ -1,13 +1,13 @@
-"""Cloning a server through the app core (pymcsc copies the folder)."""
+"""Cloning a server through the app core (breeze_core copies the folder)."""
 
 import asyncio
 from unittest import mock
 
 import pytest
 
-from mcsc import ServerBusyError, ServerConfig, ServerRunningError, ServerState, ServerType
+from breeze_core import ServerBusyError, ServerConfig, ServerRunningError, ServerState, ServerType
 
-from mcsc_gui.core import server_manager as sm
+from breeze.core import server_manager as sm
 from test_backups import app, hashes, make_registered  # noqa: F401  pylint: disable=unused-import
 
 
@@ -104,7 +104,7 @@ def test_unsupported_folder_is_reported_and_leaves_nothing(app):  # noqa: F811
 def test_failed_copy_is_rolled_back(app):  # noqa: F811
     source = make_paper(app)
     folders = set(app.manager.servers_dir.iterdir())
-    with mock.patch("mcsc.manager.shutil.copytree", side_effect=OSError("disk error")), \
+    with mock.patch("breeze_core.manager.shutil.copytree", side_effect=OSError("disk error")), \
             pytest.raises(OSError):
         asyncio.run(sm.clone_server(source, "Copy", 2, accept_eula=True))
     assert len(app.manager) == 1

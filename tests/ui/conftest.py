@@ -7,16 +7,16 @@ from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
 
-from mcsc import PaperServer, ServerConfig, ServerType  # noqa: E402
+from breeze_core import PaperServer, ServerConfig, ServerType  # noqa: E402
 
-from mcsc_gui.core.async_bridge import AsyncBridge  # noqa: E402
-from mcsc_gui.ui import tasks  # noqa: E402
-from mcsc_gui.ui.invoke import install_invoker  # noqa: E402
+from breeze.core.async_bridge import AsyncBridge  # noqa: E402
+from breeze.ui import tasks  # noqa: E402
+from breeze.ui.invoke import install_invoker  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def _ui_setup(qapp):
-    from mcsc_gui.ui.theme.qss import build_stylesheet  # pylint: disable=import-outside-toplevel
+    from breeze.ui.theme.qss import build_stylesheet  # pylint: disable=import-outside-toplevel
 
     install_invoker()
     qapp.setStyleSheet(build_stylesheet())

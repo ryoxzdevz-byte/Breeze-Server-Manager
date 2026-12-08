@@ -3,11 +3,11 @@
 import yaml
 from PySide6.QtWidgets import QComboBox, QLabel
 
-from mcsc_gui.ui import config_sections as cs
-from mcsc_gui.ui.pages.guided_config import SectionHeader, ServerGuidedConfigPage
-from mcsc_gui.ui.server_events import ServerEvents
-from mcsc_gui.ui.server_setting_specs import GROUPS as SETTINGS_GROUPS
-from mcsc_gui.ui.widgets.common import ToggleSwitch
+from breeze.ui import config_sections as cs
+from breeze.ui.pages.guided_config import SectionHeader, ServerGuidedConfigPage
+from breeze.ui.server_events import ServerEvents
+from breeze.ui.server_setting_specs import GROUPS as SETTINGS_GROUPS
+from breeze.ui.widgets.common import ToggleSwitch
 
 
 def test_classification_and_flatten_are_path_aware():

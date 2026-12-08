@@ -1,6 +1,6 @@
 import pytest
 
-from mcsc_gui.core import players, stats_history, translations
+from breeze.core import players, stats_history, translations
 
 
 @pytest.fixture(autouse=True, scope="session")
