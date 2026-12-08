@@ -180,3 +180,7 @@ See [NOTICE.md](./NOTICE.md) for the project notice and attribution summary. Whe
 ## Privacy
 
 At startup, Breeze may send an anonymous usage event to `mcscreator.altervista.org` (random ID, event name, timestamp, app version). It does not send personal data or server files. Breeze may contact GitHub for updates, Mojang/PaperMC for server files, and Modrinth/CurseForge/CraftIP relay only when you use those features.
+
+## Info about the dev
+
+Im shit at making ui's so im already telling everybody i used ai to make the ui, i hope this wont stop you from trying breeze.
