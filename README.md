@@ -4,7 +4,7 @@
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](./LICENSE)
 
-Breeze is a desktop app for creating and managing Minecraft servers on your PC. It combines the **Minecraft Server Creator (MCSC)** Qt experience with **CraftIP** tunneling, so you can run servers, manage configs/addons/players/backups, and share a server through a stable CraftIP address from one app.
+Breeze is a desktop app for creating and managing Minecraft servers on your PC. It combines the **Online Minecraft Hosting Providers** Qt experience with **CraftIP** tunneling, so you can run servers, manage configs/addons/players/backups, and share a server through a stable CraftIP address from one app.
 
 This repository is the fresh home of Breeze, starting at **v0.4**: one clean first release with the current app, its code and nothing from the old project history.
 
