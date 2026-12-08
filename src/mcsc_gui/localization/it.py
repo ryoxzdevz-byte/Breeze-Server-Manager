@@ -625,6 +625,19 @@ translations = {
     "Showing popular {kind}": "Mostro i {kind} più popolari",
     "Loading versions...": "Caricamento versioni...",
     "Added to the server": "Aggiunto al server",
+    "Add from file": "Aggiungi da file",
+    "Add a mod or plugin from a file": "Aggiungi una mod o un plugin da un file",
+    "Mod and plugin files (*.jar *.zip);;All files (*)":
+        "File mod e plugin (*.jar *.zip);;Tutti i file (*)",
+    "Reading {name}...": "Lettura di {name}...",
+    "Added {name}": "Aggiunto {name}",
+    "{count} dependencies installed": "{count} dipendenze installate",
+    "{count} already present": "{count} già presenti",
+    "Not found: {names}": "Non trovati: {names}",
+    "Not found online: the file was added as-is.":
+        "Non trovato online: il file è stato aggiunto così com'è.",
+    "Queued until the server stops or restarts.":
+        "In attesa che il server si fermi o si riavvii.",
     "Installed files": "File installati",
     "No files installed.": "Nessun file installato.",
     "Installed on this server": "Installati su questo server",

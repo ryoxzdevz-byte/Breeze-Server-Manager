@@ -18,6 +18,7 @@ This repository is the fresh home of Breeze, starting at **v0.4**: one clean fir
 
 ## What's new in v0.4
 
+- **Add mods and plugins from a file** - pick a jar you already have and Breeze reads its metadata, identifies it on Modrinth and CurseForge, and installs the required dependencies it finds in either catalog.
 - **Live Stats is tighter** - the `LIVE STATS` label sits right above its tiles, with no empty band above or below it.
 - **Mods and Plugins load much faster** - catalog requests reuse connections, answers are cached in memory for a few minutes, and update checks for installed add-ons run as one parallel batch instead of one request per row.
 - **Player faces are fixed** - offline-mode players are resolved by name (their v3 UUID has no Crafatar face), and every downloaded skin is cached on disk so it stays after the first load.
@@ -33,7 +34,7 @@ Breeze covers the common workflow of a hosted Minecraft panel, but running local
 - **Create and manage multiple servers** - Vanilla, Paper, Purpur, Pufferfish, Leaves, Folia, Spigot, CraftBukkit, Fabric, Forge, NeoForge, Quilt, Mohist, and Magma.
 - **Live console & controls** - start/stop/restart, send commands, view live output, command suggestions/autocomplete.
 - **Guided configuration** - edit important server settings in a friendly grouped editor; advanced `server.properties` and fork-specific files remain available.
-- **Mods & Plugins** - browse Modrinth and the CurseForge mirror, filtered by Minecraft version and server type, install safely, and search/manage installed modifications in one list.
+- **Mods & Plugins** - browse Modrinth and the CurseForge mirror, filtered by Minecraft version and server type, install safely, add a local jar and let Breeze resolve its requirements from both catalogs, and search/manage installed modifications in one list.
 - **Players & whitelist** - view online/offline players with their skins, whitelist/OP/ban actions, and player management tools.
 - **Backups & restore** - manual/automatic backups, restore, export/import server archives.
 - **CraftIP tunnel** - give a server a stable CraftIP address, with relay settings and automatic tunnel management while the server is running.
@@ -46,7 +47,7 @@ Breeze covers the common workflow of a hosted Minecraft panel, but running local
 1. **Create a server**: pick a server type, Minecraft version, and name. Breeze downloads/prepares the required server files.
 2. **Configure**: use Guided Config for common settings, or Configuration for raw/fork-specific files.
 3. **Run**: start the server from the overview. Breeze monitors process state, console output, players, and stats.
-4. **Extend**: install compatible mods/plugins from Modrinth or CurseForge. Installs are verified and deferred safely when files are locked by a running server.
+4. **Extend**: install compatible mods/plugins from Modrinth or CurseForge, or add a local jar and let Breeze identify it and install what it requires. Installs are verified and deferred safely when files are locked by a running server.
 5. **Protect**: create backups before risky changes; restore or export when needed.
 6. **Share**: enable CraftIP to expose the running server through a CraftIP address/relay. Discord control is DM-only (see the tutorial below).
 

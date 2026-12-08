@@ -700,3 +700,70 @@ def test_installed_match_does_not_confuse_a_spinoff_project(tmp_path):
     matches = server_addons._installed_matches(server, "mod", [result])
 
     assert matches == {}
+
+
+def test_browse_page_adds_a_local_file_and_reports_its_dependencies(
+        qtbot, make_server, tmp_path, monkeypatch):
+    _direct_run_blocking(monkeypatch)
+    monkeypatch.setattr(modrinth, "popular", lambda *a, **kw: [])
+    jar = tmp_path / "local-mod.jar"
+    jar.write_bytes(b"jar")
+    monkeypatch.setattr(
+        server_addons.QFileDialog, "getOpenFileName",
+        staticmethod(lambda *a, **kw: (str(jar), "")))
+    result = server_addons.addon_import.ImportResult(
+        file_name=jar.name, title="Local Mod", version="1.0",
+        source="modrinth", kind="mod", path=jar, identified=True,
+        dependencies=(server_addons.addon_import.DependencyStatus(
+            "Fabric API", "installed", "modrinth", "fabric-api.jar"),))
+    calls = []
+    monkeypatch.setattr(
+        server_addons.addon_import, "import_from_file",
+        lambda *a, **kw: calls.append((a, kw)) or result)
+
+    server = make_server()
+    events = ServerEvents(track_registry=False)
+    page = ServerModsPage(server, events)
+    qtbot.addWidget(page)
+    try:
+        assert page.file_button.objectName() == "AddFromFileButton"
+        page.file_button.click()
+        assert calls and calls[0][0][:2] == (server, str(jar))
+        assert calls[0][1] == {"kind": "mod"}
+        assert page.status.text() == (
+            "Added Local Mod 1.0 · 1 dependencies installed")
+    finally:
+        page.dispose()
+        events.close()
+
+
+def test_installed_page_adds_from_file_and_refreshes_the_list(
+        qtbot, make_server, tmp_path, monkeypatch):
+    _direct_run_blocking(monkeypatch)
+    source = tmp_path / "downloaded.jar"
+    source.write_bytes(b"jar")
+    monkeypatch.setattr(
+        server_addons.QFileDialog, "getOpenFileName",
+        staticmethod(lambda *a, **kw: (str(source), "")))
+
+    def fake_import(server, _path, *, kind=None):
+        target = server.server_dir / "plugins" / "from-file.jar"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"jar")
+        return server_addons.addon_import.ImportResult(
+            file_name=target.name, title="From File", version="1.0",
+            source="modrinth", kind="plugin", path=target, identified=True)
+
+    monkeypatch.setattr(server_addons.addon_import, "import_from_file", fake_import)
+
+    server = make_server()
+    events = ServerEvents(track_registry=False)
+    page = ServerInstalledPage(server, events)
+    qtbot.addWidget(page)
+    try:
+        page.file_button.click()
+        assert page.queue_name.text() == "Added From File 1.0"
+        assert [row.addon.file_name for row in page.rows] == ["from-file.jar"]
+    finally:
+        page.dispose()
+        events.close()

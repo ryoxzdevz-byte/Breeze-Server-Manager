@@ -51,6 +51,25 @@ def _get_json(endpoint: str, params: dict | None = None, *, timeout: float) -> o
     return payload
 
 
+def _post_json(endpoint: str, body: dict, *, timeout: float) -> object:
+    """POST to CurseForge (used by the fingerprint lookup)."""
+    key = ("curseforge-post", endpoint, json.dumps(body, sort_keys=True))
+    cached = modrinth._cache_lookup(key)
+    if cached is not None:
+        return cached
+    headers = {"User-Agent": modrinth.USER_AGENT, "Accept": "application/json"}
+    try:
+        response = modrinth._http.post(
+            f"{API_BASE}/{endpoint.lstrip('/')}", json=body, headers=headers,
+            timeout=timeout)
+        response.raise_for_status()
+        payload = response.json()
+    except (requests.RequestException, ValueError) as e:
+        raise DownloadError(f"Can't load data from CurseForge: {e}") from e
+    modrinth._cache_store(key, payload)
+    return payload
+
+
 def _loader_type(server_type, kind: str) -> int | None:
     if kind != "mod":
         return None
@@ -155,6 +174,37 @@ def _hash(item: dict, algorithm: int) -> str | None:
     return None
 
 
+def _file_version(item: dict, project_id: str, kind: str) -> modrinth.AddonVersion:
+    """Convert one CurseForge file payload into the shared AddonVersion shape."""
+    game_versions = [str(v) for v in item.get("gameVersions", [])]
+    loaders = [v for v in game_versions if not re.match(r"^\d", v)]
+    name = str(item.get("displayName") or item.get("fileName") or "Version")
+    dependencies: list[modrinth.AddonDependency] = []
+    for dep in item.get("dependencies", []) or []:
+        if not isinstance(dep, dict):
+            continue
+        mod_id = str(dep.get("modId") or "")
+        # 3 = RequiredDependency; optional/tool/incompatible relations are skipped.
+        if mod_id and int(dep.get("relationType") or 0) == 3:
+            dependencies.append(modrinth.AddonDependency(
+                name=mod_id, project_id=mod_id, required=True,
+                source="curseforge"))
+    return modrinth.AddonVersion(
+        id=str(item["id"]),
+        name=name,
+        version_number=name,
+        game_version=", ".join(game_versions),
+        loader=", ".join(loaders),
+        file_name=str(item.get("fileName") or "addon.jar"),
+        download_url=_download_url(item),
+        sha1=_hash(item, 1),
+        kind=kind,
+        project_id=str(project_id),
+        source="curseforge",
+        dependencies=tuple(dependencies),
+    )
+
+
 def versions(project_id: str, server_type, version: str, *,
              timeout: float = 15, kind: str | None = None
              ) -> list[modrinth.AddonVersion]:
@@ -181,23 +231,60 @@ def versions(project_id: str, server_type, version: str, *,
         game_versions = [str(v) for v in item.get("gameVersions", [])]
         if game_version and game_version not in game_versions:
             continue
-        loaders = [v for v in game_versions if not re.match(r"^\d", v)]
-        name = str(item.get("displayName") or item.get("fileName") or "Version")
-        result.append(modrinth.AddonVersion(
-            id=str(item["id"]),
-            name=name,
-            version_number=name,
-            game_version=", ".join(game_versions),
-            loader=", ".join(loaders),
-            file_name=str(item.get("fileName") or "addon.jar"),
-            download_url=_download_url(item),
-            sha1=_hash(item, 1),
-            kind=kind,
-            project_id=str(project_id),
-            source="curseforge",
-        ))
+        try:
+            result.append(_file_version(item, project_id, kind))
+        except KeyError:
+            continue
     result.sort(key=lambda item: int(item.id or 0), reverse=True)
     return result
+
+
+_fingerprints_supported: bool | None = None
+
+
+def version_by_fingerprint(fingerprint: int, *, kind: str = "",
+                           timeout: float = 15
+                           ) -> tuple[str, modrinth.AddonVersion] | None:
+    """Exact CurseForge project/file for a Murmur2 fingerprint.
+
+    The public mirror doesn't expose the official POST endpoint, so an
+    unsupported answer is remembered and later imports skip the request.
+    """
+    global _fingerprints_supported  # pylint: disable=global-statement
+    if _fingerprints_supported is False:
+        return None
+    try:
+        payload = _post_json(
+            "mods/fingerprints",
+            {"gameId": GAME_ID, "fingerprints": [int(fingerprint)]},
+            timeout=timeout)
+    except DownloadError:
+        _fingerprints_supported = False
+        return None
+    _fingerprints_supported = True
+    data = payload.get("data") if isinstance(payload, dict) else None
+    matches = data.get("exactMatches") if isinstance(data, dict) else None
+    for match in matches if isinstance(matches, list) else []:
+        if not isinstance(match, dict):
+            continue
+        file = match.get("file")
+        if not isinstance(file, dict) or not file.get("id"):
+            continue
+        project_id = str(match.get("id") or file.get("modId") or "")
+        if not project_id:
+            continue
+        return project_id, _file_version(file, project_id, kind)
+    return None
+
+
+def project(project_id: str, *, timeout: float = 15) -> dict | None:
+    """CurseForge project details for a numeric project id."""
+    try:
+        payload = _get_json(f"mods/{project_id}", timeout=timeout)
+    except DownloadError:
+        return None
+    data = payload.get("data") if isinstance(payload, dict) else None
+    return data if isinstance(data, dict) else None
 
 
 def installed_ids(server) -> set[str]:
@@ -216,5 +303,6 @@ def describe() -> str:
 
 
 __all__ = [
-    "LABEL", "describe", "installed_ids", "popular", "search", "versions",
+    "LABEL", "describe", "installed_ids", "popular", "project", "search",
+    "version_by_fingerprint", "versions",
 ]

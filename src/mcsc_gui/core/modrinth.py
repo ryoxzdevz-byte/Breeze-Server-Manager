@@ -16,6 +16,7 @@ import hashlib
 import hmac
 import json
 import os
+import shutil
 import stat
 import threading
 import time
@@ -128,6 +129,17 @@ PLUGIN_LOADERS: dict[ServerType, tuple[str, ...]] = {
 
 
 @dataclass(frozen=True)
+class AddonDependency:
+    """A dependency declared by an installable file."""
+
+    name: str
+    project_id: str = ""
+    version_id: str = ""
+    required: bool = True
+    source: str = ""  # "modrinth", "curseforge" or "" when only the jar knows it
+
+
+@dataclass(frozen=True)
 class AddonVersion:
     """One installable file from a Modrinth project."""
 
@@ -144,6 +156,7 @@ class AddonVersion:
     project_title: str = ""
     source: str = "modrinth"  # "modrinth" or "curseforge"
     sha1: str | None = None  # CurseForge publishes SHA-1, not SHA-512
+    dependencies: tuple[AddonDependency, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -365,6 +378,45 @@ def popular(server_type: int | ServerType | str, version: str, *,
                   kind=kind, popular=True, offset=offset)
 
 
+def _version_from_item(item: dict, project_id: str, kind: str) -> AddonVersion:
+    """Build an :class:`AddonVersion` from a Modrinth version payload."""
+    game_versions = [str(v) for v in item.get("game_versions", [])]
+    loaders = [str(v) for v in item.get("loaders", [])]
+    files = [f for f in item.get("files", []) if isinstance(f, dict) and f.get("url")]
+    if not files:
+        raise DownloadError("A Modrinth version has no downloadable file")
+    file = next((f for f in files if f.get("primary")), files[0])
+    hashes = file.get("hashes") if isinstance(file, dict) else None
+    dependencies: list[AddonDependency] = []
+    for dep in item.get("dependencies", []) or []:
+        if not isinstance(dep, dict):
+            continue
+        dep_project = str(dep.get("project_id") or "")
+        dep_name = str(dep.get("file_name") or dep_project)
+        if not dep_name:
+            continue
+        dependencies.append(AddonDependency(
+            name=dep_name,
+            project_id=dep_project,
+            version_id=str(dep.get("version_id") or ""),
+            required=str(dep.get("dependency_type") or "") == "required",
+            source="modrinth",
+        ))
+    return AddonVersion(
+        id=str(item.get("id") or ""),
+        name=str(item.get("name") or "Version"),
+        version_number=str(item.get("version_number") or ""),
+        game_version=", ".join(game_versions),
+        loader=", ".join(loaders),
+        file_name=str(file.get("filename") or "addon.jar"),
+        download_url=str(file["url"]),
+        sha512=str(hashes.get("sha512")) if isinstance(hashes, dict) and hashes.get("sha512") else None,
+        kind=kind,
+        project_id=str(project_id),
+        dependencies=tuple(dependencies),
+    )
+
+
 def versions(project_id: str, server_type: int | ServerType | str, version: str, *,
              timeout: float = 15, kind: str | None = None) -> list[AddonVersion]:
     """Installable versions of ``project_id`` for the server loader/version."""
@@ -390,24 +442,36 @@ def versions(project_id: str, server_type: int | ServerType | str, version: str,
         item_loaders = [str(v) for v in item.get("loaders", [])]
         if not any(loader in allowed for loader in item_loaders):
             continue
-        files = [f for f in item.get("files", []) if isinstance(f, dict) and f.get("url")]
-        if not files:
+        try:
+            result.append(_version_from_item(item, project_id, kind))
+        except DownloadError:
             continue
-        file = next((f for f in files if f.get("primary")), files[0])
-        hashes = file.get("hashes") if isinstance(file, dict) else None
-        result.append(AddonVersion(
-            id=str(item.get("id") or ""),
-            name=str(item.get("name") or "Version"),
-            version_number=str(item.get("version_number") or ""),
-            game_version=", ".join(game_versions),
-            loader=", ".join(item_loaders),
-            file_name=str(file.get("filename") or "addon.jar"),
-            download_url=str(file["url"]),
-            sha512=str(hashes.get("sha512")) if isinstance(hashes, dict) and hashes.get("sha512") else None,
-            kind=kind,
-            project_id=str(project_id),
-        ))
     return result
+
+
+def version_by_hash(digest: str, algorithm: str = "sha512", *, kind: str = "",
+                    timeout: float = 15) -> AddonVersion | None:
+    """The exact Modrinth version owning a file hash, if the project is known."""
+    try:
+        payload = _get_json(f"version_file/{digest}",
+                            {"algorithm": algorithm}, timeout=timeout)
+    except DownloadError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    try:
+        return _version_from_item(payload, str(payload.get("project_id") or ""), kind)
+    except DownloadError:
+        return None
+
+
+def project(project_id: str, *, timeout: float = 15) -> dict | None:
+    """Project details (title, slug, description...) for an id or slug."""
+    try:
+        payload = _get_json(f"project/{project_id}", timeout=timeout)
+    except DownloadError:
+        return None
+    return payload if isinstance(payload, dict) else None
 
 
 def _sanitize_file_name(name: str) -> str:
@@ -527,6 +591,45 @@ def install(server: MinecraftServer, addon: AddonVersion, *, timeout: float = 30
             replace: Path | InstalledAddon | None = None) -> Path:
     """Download one addon into the server's plugins/mods folder, verifying its hash."""
     return install_addon(server, addon, timeout=timeout, replace=replace).path
+
+
+def import_file(server: MinecraftServer, source: Path | str, kind: str) -> InstallOutcome:
+    """Copy a local mod/plugin file into the server, deferring locked files.
+
+    The user already has the file, so there is no download or hash check here.
+    A running server gets the file staged next to its target and applied on the
+    next start/stop, exactly like a catalog install.
+    """
+    source = Path(source)
+    folder = addon_dir(server.config.server_type, server.server_dir, kind)
+    folder.mkdir(parents=True, exist_ok=True)
+    name = _sanitize_file_name(source.name)
+    if not name.lower().endswith((".jar", ".zip")):
+        name += ".jar"
+    target = folder / name
+    stage = target.with_name(target.name + STAGE_SUFFIX)
+    marker = target.with_name(target.name + INSTALL_PENDING_SUFFIX)
+    with _LOCK:
+        try:
+            if source.resolve() == target.resolve():
+                marker.unlink(missing_ok=True)
+                return InstallOutcome(target, False)
+            shutil.copy2(source, stage)
+            target.with_name(target.name + PENDING_SUFFIX).unlink(missing_ok=True)
+            deferred = bool(getattr(server, "is_active", False))
+            if not deferred:
+                deferred = _replace_or_defer(stage, target)
+            if deferred:
+                marker.write_text(json.dumps({
+                    "file_name": name,
+                    "sha512": _sha512(stage),
+                }), encoding="utf-8")
+            else:
+                marker.unlink(missing_ok=True)
+        except Exception:
+            stage.unlink(missing_ok=True)
+            raise
+        return InstallOutcome(target, deferred)
 
 
 def is_install_pending(path: Path | str) -> bool:

@@ -12,6 +12,7 @@ from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PySide6.QtWidgets import (
     QComboBox,
+    QFileDialog,
     QFrame,
     QGridLayout,
     QHBoxLayout,
@@ -25,7 +26,7 @@ from PySide6.QtWidgets import (
 
 from mcsc import MinecraftServer
 
-from mcsc_gui.core import curseforge, modrinth
+from mcsc_gui.core import addon_import, curseforge, modrinth
 from mcsc_gui.core.os_utils import open_file_explorer
 from mcsc_gui.core.translations import translate as _
 from mcsc_gui.ui.navigator import INSTALLED, MODS, PLUGINS
@@ -150,6 +151,29 @@ def _format_size(size: int) -> str:
             return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
         value /= 1024
     return f"{value:.1f} GB"
+
+
+def _import_summary(result: addon_import.ImportResult) -> str:
+    """One status line for a file imported by hand, with its dependencies."""
+    name = f"{result.title} {result.version}".strip() or result.file_name
+    parts = [_("Added {name}", name=name)]
+    installed = [d for d in result.dependencies if d.status == "installed"]
+    present = [d for d in result.dependencies if d.status == "already"]
+    missing = [d for d in result.dependencies if d.status == "missing"]
+    if installed:
+        parts.append(_("{count} dependencies installed", count=len(installed)))
+    if present:
+        parts.append(_("{count} already present", count=len(present)))
+    if missing:
+        parts.append(_("Not found: {names}",
+                       names=", ".join(dep.name for dep in missing)))
+    if not result.identified:
+        parts.append(_("Not found online: the file was added as-is."))
+    if result.deferred:
+        parts.append(_("Queued until the server stops or restarts."))
+    if result.warning:
+        parts.append(result.warning)
+    return " · ".join(parts)
 
 
 def _make_pager(on_previous, on_next):
@@ -358,6 +382,10 @@ class ServerBrowseAddonsPage(ServerPage):
         self.folder_button = button(_("Open folder"), "folder")
         self.folder_button.clicked.connect(self._open_folder)
         toolbar.addWidget(self.folder_button)
+        self.file_button = button(_("Add from file"), "disk_write")
+        self.file_button.setObjectName("AddFromFileButton")
+        self.file_button.clicked.connect(self._add_from_file)
+        toolbar.addWidget(self.file_button)
         # Both catalogs expose the same AddonResult/AddonVersion shape, so the
         # grid, install and update code stay shared; only the backend changes.
         self.source_combo = QComboBox()
@@ -446,6 +474,30 @@ class ServerBrowseAddonsPage(ServerPage):
     def _open_folder(self) -> None:
         open_file_explorer(modrinth.addon_dir(
             self.server.config.server_type, self.server.server_dir, self.kind))
+
+    def _add_from_file(self) -> None:
+        """Install a jar the user already has and resolve what it needs."""
+        folder = modrinth.addon_dir(
+            self.server.config.server_type, self.server.server_dir, self.kind)
+        path, _filter = QFileDialog.getOpenFileName(
+            self, _("Add a mod or plugin from a file"),
+            str(folder if folder.is_dir() else self.server.server_dir),
+            _("Mod and plugin files (*.jar *.zip);;All files (*)"))
+        if not path:
+            return
+        self.status.setText("")
+        widgets = [self.search, self.search_button, self.folder_button,
+                   self.file_button, self.source_combo,
+                   *(card.add_button for card in self.rows.values())]
+        run_blocking(
+            addon_import.import_from_file, self.server, path, kind=self.kind,
+            progress=_("Reading {name}...", name=Path(path).name),
+            disable=widgets,
+            on_success=self._file_imported,
+        )
+
+    def _file_imported(self, result: addon_import.ImportResult) -> None:
+        self.status.setText(_import_summary(result))
 
     def _load(self, *, popular: bool, query: str = "") -> None:
         self._query = "" if popular else query
@@ -690,6 +742,10 @@ class ServerInstalledPage(ServerPage):
         title_row.setSpacing(s.md)
         title_row.addWidget(label(_("Installed modifications"), "title"))
         title_row.addStretch(1)
+        self.file_button = button(_("Add from file"), "disk_write")
+        self.file_button.setObjectName("AddFromFileButton")
+        self.file_button.clicked.connect(self._add_from_file)
+        title_row.addWidget(self.file_button)
         self.update_all_button = button(_("Update all"), "download", variant="primary")
         self.update_all_button.setObjectName("UpdateAllButton")
         self.update_all_button.clicked.connect(self._update_all)
@@ -743,6 +799,25 @@ class ServerInstalledPage(ServerPage):
     def refresh(self) -> None:
         super().refresh()
         self._reload_installed()
+
+    def _add_from_file(self) -> None:
+        """Add a jar the user already has; its manifest decides mod or plugin."""
+        path, _filter = QFileDialog.getOpenFileName(
+            self, _("Add a mod or plugin from a file"),
+            str(self.server.server_dir),
+            _("Mod and plugin files (*.jar *.zip);;All files (*)"))
+        if not path:
+            return
+        run_blocking(
+            addon_import.import_from_file, self.server, path,
+            progress=_("Reading {name}...", name=Path(path).name),
+            disable=[self.search, self.update_all_button, self.file_button],
+            on_success=self._after_import,
+        )
+
+    def _after_import(self, result: addon_import.ImportResult) -> None:
+        self._set_queue_message(_import_summary(result), "")
+        self.refresh()
 
     def _reload_installed(self) -> None:
         items: list[tuple[str, modrinth.InstalledAddon]] = []
