@@ -30,7 +30,7 @@ from breeze.core.user_settings import DEFAULT_AUTO_CONFIG_FIX, UserSettings
 
 logger = logging.getLogger(__name__)
 
-BACKUP_TAG = "crafty-autofix"
+BACKUP_TAG = "breeze-autofix"
 MAX_BACKUPS = 5
 LOG_LINES = 4000
 _RESOURCE_KEY = re.compile(r"^[a-z0-9_.-]+:[a-z0-9_/.-]+$")
@@ -226,7 +226,7 @@ def _backup(path: Path) -> Path:
 
 
 def _atomic_write(path: Path, text: str) -> None:
-    temporary = path.with_name(path.name + ".crafty-tmp")
+    temporary = path.with_name(path.name + ".breeze-tmp")
     try:
         temporary.write_text(text, encoding="utf-8")
         os.replace(temporary, path)

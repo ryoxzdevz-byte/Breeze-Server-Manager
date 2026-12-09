@@ -12,10 +12,9 @@ from uuid import uuid4
 class ServerType(IntEnum):
     """Supported server distributions.
 
-    Values 0-3 match the legacy ``jar_type`` integers used by
-    minecraft-server-creator. The other values are the fork options added by
-    CraftIP; keeping them in the same enum means the app's existing selects,
-    registry and backup manifests keep working unchanged.
+    Values 0-3 match the legacy ``jar_type`` integers used by older
+    registries; they stay fixed so saved servers and backup manifests keep
+    working unchanged.
     """
 
     VANILLA = 0
@@ -53,7 +52,7 @@ class ServerState(StrEnum):
     STOPPING = "stopping"
 
 
-# Legacy keys (minecraft-server-creator servers.json) -> ServerConfig fields
+# Older registry keys -> ServerConfig fields
 _LEGACY_KEYS = {
     "jar_type": "server_type",
     "dedicated_ram": "ram_gb",

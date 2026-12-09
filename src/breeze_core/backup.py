@@ -50,8 +50,6 @@ FORMAT_VERSION = 1
 """Version of the archive layout/manifest written by this library."""
 
 MANIFEST_NAME = "breeze-backup.json"
-# Manifests written by the app before the rename: still readable on import.
-LEGACY_MANIFEST_NAMES = ("mcsc-backup.json", "breeze_core-backup.json")
 FILES_PREFIX = "server/"
 
 DEFAULT_EXCLUDE: tuple[str, ...] = ("logs/", "crash-reports/", "cache/", "*.log")
@@ -162,7 +160,7 @@ class BackupManifest:
                 size_bytes=int(data.get("size_bytes", 0)),
                 app_version=data.get("app_version"),
                 breeze_version=str(data.get("breeze_version",
-                                             data.get("pymcsc_version", data.get("breeze_core_version", "")))),
+                                             data.get("breeze_core_version", ""))),
                 format_version=format_version,
             )
         except (KeyError, TypeError, ValueError) as e:
@@ -390,14 +388,10 @@ def _open_archive(path: Path) -> zipfile.ZipFile:
 
 
 def _read_manifest(archive: zipfile.ZipFile) -> BackupManifest:
-    for name in (MANIFEST_NAME, *LEGACY_MANIFEST_NAMES):
-        try:
-            raw = archive.read(name)
-            break
-        except KeyError:
-            continue
-    else:
-        raise InvalidArchiveError("The archive has no breeze-backup.json manifest")
+    try:
+        raw = archive.read(MANIFEST_NAME)
+    except KeyError:
+        raise InvalidArchiveError("The archive has no breeze-backup.json manifest") from None
     try:
         data = json.loads(raw)
     except ValueError as e:
@@ -425,7 +419,7 @@ def _validate_entries(archive: zipfile.ZipFile) -> list[tuple[zipfile.ZipInfo, P
     entries = []
     for info in archive.infolist():
         name = info.filename
-        if name in (MANIFEST_NAME, *LEGACY_MANIFEST_NAMES):
+        if name == MANIFEST_NAME:
             continue
         if "\\" in name or name.startswith("/") or re.match(r"^[A-Za-z]:", name):
             raise InvalidArchiveError(f"Unsafe path in archive: {name!r}")

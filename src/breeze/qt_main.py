@@ -37,6 +37,7 @@ from breeze.core import server_manager as sm  # noqa: E402
 from breeze.core import autostart  # noqa: E402
 from breeze.core import craftip  # noqa: E402
 from breeze.core import discord_bot  # noqa: E402
+from breeze.core import presence  # noqa: E402
 from breeze.core import session  # noqa: E402
 from breeze.core import stats_history  # noqa: E402
 from breeze.core.async_bridge import get_bridge  # noqa: E402
@@ -213,6 +214,8 @@ def main(argv: list[str] | None = None) -> int:
     window.auto_start_future = bridge.submit(_auto_start_servers())
     # Discord bots stay online while the app runs, including tray-only starts.
     window.bot_future = bridge.submit(discord_bot.manager.run())
+    # Anonymous heartbeat for the live counters on the Breeze website.
+    window.presence_future = bridge.submit(presence.run())
     bridge.call(_send_app_start, previous_unclean)
     window.start_update_check()
 

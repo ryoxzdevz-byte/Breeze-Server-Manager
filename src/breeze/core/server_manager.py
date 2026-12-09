@@ -372,6 +372,16 @@ async def _send_event(event: str, details: dict[str, Any]) -> None:
         logger.warning(f"Can't send telemetry event {event}: {e}")
 
 
+def _poke_presence() -> None:
+    """Ask for an early website heartbeat when the running servers change."""
+    try:
+        from breeze.core import presence  # pylint: disable=import-outside-toplevel
+
+        presence.poke()
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.debug("Can't poke the presence heartbeat", exc_info=True)
+
+
 def _craftip():
     """CraftIP facade, imported lazily to avoid a module import cycle."""
     from breeze.core import craftip  # pylint: disable=import-outside-toplevel
@@ -423,6 +433,9 @@ async def _on_state_change(server: MinecraftServer, old: ServerState, new: Serve
         if effective_backup_policy(server) == "on_stop":
             _schedule_auto_backup(server)
         await send_event_async("server_stop", details=telemetry_details(server))
+
+    if new in (ServerState.RUNNING, ServerState.STOPPED):
+        _poke_presence()
 
 
 def _on_output(server: MinecraftServer, line: str) -> None:

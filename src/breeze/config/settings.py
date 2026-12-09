@@ -13,7 +13,12 @@ DEBUG = os.environ.get("BREEZE_DEBUG", "").lower() in {"1", "true", "yes"}
 DATA_DIR_PATH = data_dir()
 LOG_DIR_PATH = os.path.join(DATA_DIR_PATH, "logs")
 TELEMETRY_DIR_PATH = os.path.join(DATA_DIR_PATH, "telemetry")
-TELEMETRY_API = "https://mcscreator.altervista.org/telemetry/receiver.php"
+# Anonymous presence heartbeat. The Breeze website reads this public topic to
+# show how many servers are online; it carries no account, file or world data.
+PRESENCE_TOPIC = "breeze-net-6b3f9d2a"
+PRESENCE_URL = f"https://ntfy.sh/{PRESENCE_TOPIC}"
+PRESENCE_INTERVAL = 360  # seconds between heartbeats (ntfy free tier: 250 messages/day)
+SITE_URL = "https://ryoxzdevz-byte.github.io/Breeze-web/"
 PACKAGE_NAME = "breeze"
 GITHUB_REPO = "ryoxzdevz-byte/Breeze-Server-Manager"
 GITHUB_API_LATEST_RELEASE = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"

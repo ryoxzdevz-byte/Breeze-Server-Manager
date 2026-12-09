@@ -68,7 +68,7 @@ class ServerManager:
 
     Every server gets its own folder under ``servers_dir``; their configs are
     stored together in ``registry_file`` (default ``servers_dir/servers.json``).
-    The registry also reads the legacy minecraft-server-creator format.
+    The registry also reads the older ``servers.json`` key names.
 
     Backups of a server are stored in ``backups_dir/<server id>/`` (default
     ``servers_dir/../backups``), outside the server folders so they are never

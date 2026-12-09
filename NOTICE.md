@@ -1,9 +1,11 @@
 # Notices and licensing
 
-**Breeze** is the fusion of **Minecraft Server Creator** by ddavidel and
-**CraftIP**: the original Qt interface and its server tools are combined here
-with CraftIP tunnels, additional server forks, a guided config editor and
-separate Mods, Plugins and Installed pages.
+**Breeze** was inspired by **Minecraft Server Creator** by ddavidel and grew
+into its own project: it keeps the idea of a friendly Qt server manager and adds
+online-host features such as CraftIP tunnels, additional server forks, a guided
+config editor, separate Mods, Plugins and Installed pages, backups and a
+Discord bot. Breeze is not the original project and does not share its name,
+installer or data folder.
 
 ## Minecraft Server Creator
 
@@ -12,9 +14,10 @@ separate Mods, Plugins and Installed pages.
   International (CC BY-NC-SA 4.0)**
 - License text: https://creativecommons.org/licenses/by-nc-sa/4.0/
 
-The original interface, structure, translations and behavior remain those of
-Minecraft Server Creator; the added forks, CraftIP options, config guidance and
-the separate Mods, Plugins and Installed pages are part of Breeze.
+The original project inspired Breeze's interface and server tools. Breeze adds
+its own forks, CraftIP options, config guidance, the separate Mods, Plugins and
+Installed pages, backups, the Discord bot and the website; those additions are
+part of Breeze, not of Minecraft Server Creator.
 
 ## CraftIP
 

@@ -87,10 +87,10 @@ def clear_cache() -> None:
 # Sidecars written next to an addon. A removal leaves the jar alone until the
 # server restarts; an install is downloaded and verified up front, then applied
 # on the next start/stop because Windows locks jars used by a running server.
-PENDING_SUFFIX = ".crafty-remove"
-INSTALL_PENDING_SUFFIX = ".crafty-install"
-STAGE_SUFFIX = ".crafty-stage"
-META_SUFFIX = ".crafty-addon.json"
+PENDING_SUFFIX = ".breeze-remove"
+INSTALL_PENDING_SUFFIX = ".breeze-install"
+STAGE_SUFFIX = ".breeze-stage"
+META_SUFFIX = ".breeze-addon.json"
 _LOCK = threading.RLock()
 
 MODDED_TYPES = frozenset({

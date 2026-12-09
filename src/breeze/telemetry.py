@@ -1,9 +1,21 @@
-"""Telemetry client with local fallback for offline use."""
+"""Anonymous presence heartbeat for the Breeze website.
+
+The app no longer reports events to a third-party collector. While it runs it
+publishes a tiny JSON heartbeat to a public ntfy.sh topic; the website
+(``SITE_URL``) reads that topic and shows how many servers are online and how
+many players are connected. Nothing else leaves the machine: event calls are
+accepted for compatibility but stay local.
+
+The heartbeat carries only a random install id, the number of running servers,
+the number of online players and the app version. No account, no server name,
+no address, no file or world data.
+"""
 
 from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import uuid
 from datetime import datetime, timezone
 from functools import cache
@@ -12,7 +24,9 @@ from typing import Any
 
 import requests
 
-from breeze.config.settings import TELEMETRY_API, TELEMETRY_DIR_PATH
+from breeze.config.settings import PRESENCE_URL, TELEMETRY_DIR_PATH
+
+logger = logging.getLogger(__name__)
 
 ALLOWED_EVENTS = {
     "app_start",
@@ -22,15 +36,16 @@ ALLOWED_EVENTS = {
     "server_start",
     "server_stop",
     "settings_change",
+    "presence",
 }
 
 
 class TelemetryClient:
-    """Telemetry client that stores pending events when the server is unavailable."""
+    """Publishes the presence heartbeat and keeps the install id on disk."""
 
     def __init__(
         self,
-        server_url: str = TELEMETRY_API,
+        server_url: str = PRESENCE_URL,
         storage_dir: str | Path = TELEMETRY_DIR_PATH,
     ) -> None:
         self.server_url = server_url.rstrip("/")
@@ -59,9 +74,37 @@ class TelemetryClient:
         return sorted(self.storage_dir.glob("pending_*.json"))
 
     def _send(self, payload: dict[str, Any], timeout: float = 5) -> bool:
-        """Send a payload and return whether it succeeded."""
+        """Deliver a payload.
+
+        Only the presence heartbeat goes to the network. Every other event is a
+        no-op that reports success, so old queued payloads are deleted and
+        nothing is sent to a third party.
+        """
+        if payload.get("event_name") != "presence":
+            return True
+        return self._publish_presence(payload, timeout)
+
+    def _publish_presence(self, payload: dict[str, Any], timeout: float) -> bool:
+        details = payload.get("details") or {}
+        heartbeat = {
+            "id": payload.get("client_id", self.client_uuid),
+            "event": "presence",
+            "v": str(details.get("v", "")),
+            "servers": _count(details.get("servers")),
+            "players": _count(details.get("players")),
+        }
         try:
-            response = requests.post(self.server_url, json=payload, timeout=timeout)
+            response = requests.post(
+                self.server_url or PRESENCE_URL,
+                data=json.dumps(heartbeat),
+                headers={
+                    "Content-Type": "text/plain; charset=utf-8",
+                    "Title": "Breeze",
+                    "Priority": "low",
+                    "Tags": "breeze",
+                },
+                timeout=timeout,
+            )
             return response.status_code == 200
         except requests.RequestException:
             return False
@@ -86,9 +129,13 @@ class TelemetryClient:
         return {**payload, "details": {**payload["details"], "delayed": True}}
 
     def send_event(self, event_name: str, details: dict[str, Any] | None = None) -> None:
-        """Send an event, or queue it locally when telemetry is unavailable."""
+        """Send an event, or queue it locally when telemetry is unavailable.
+
+        Presence is periodic, so a failed heartbeat is simply dropped: queueing
+        it would publish stale counts at the next start.
+        """
         payload = self._payload(event_name, details)
-        if not self._send(payload):
+        if not self._send(payload) and event_name != "presence":
             self._save_pending(self._delayed(payload))
 
     def send_event_durable(self, event_name: str, details: dict[str, Any] | None = None,
@@ -116,12 +163,24 @@ class TelemetryClient:
                 continue
 
 
+def _count(value: Any) -> int:
+    """A non-negative integer for the website counters."""
+    try:
+        return max(0, min(9999, int(value)))
+    except (TypeError, ValueError):
+        return 0
+
+
 @cache
 def get_telemetry_client() -> TelemetryClient:
     """Shared telemetry client, created on first use."""
     return TelemetryClient()
 
 
+def _send_event_blocking(event_name: str, details: dict[str, Any] | None) -> None:
+    get_telemetry_client().send_event(event_name, details)
+
+
 async def send_event_async(event_name: str, details: dict[str, Any] | None = None) -> None:
     """Send an event from a worker thread, so the event loop (and the UI) never blocks."""
-    await asyncio.to_thread(get_telemetry_client().send_event, event_name, details)
+    await asyncio.to_thread(_send_event_blocking, event_name, details)

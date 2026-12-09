@@ -20,7 +20,7 @@ from pathlib import Path
 _PREFIX = "v1"
 _WINDOWS_KIND = "dpapi"
 _FALLBACK_KIND = "nacl"
-_ENTROPY = b"crafty-discord-token-v1"
+_ENTROPY = b"breeze-discord-token-v1"
 _KEY_BYTES = 32
 
 

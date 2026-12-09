@@ -4,10 +4,12 @@
 
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](./LICENSE)
 
-Breeze is a desktop app for creating and managing Minecraft servers on your PC. It combines the **Minecraft Online Hosts** Qt experience with **CraftIP** tunneling, so you can run servers, manage configs/addons/players/backups, and share a server through a stable CraftIP address from one app for free.
+Breeze is a desktop app for creating and managing Minecraft servers on your PC. It was inspired by **Minecraft Server Creator** and grew into its own project: **CraftIP** tunneling, many more server forks, a guided config editor, separate Mods/Plugins/Installed pages, backups and a Discord bot, all sharing one stable CraftIP address. It is not the old project and shares no name, installer or data folder with it.
 
 
 This repository is the fresh home of Breeze, starting at **v0.4**: one clean first release with the current app, its code and nothing from the old project history.
+
+**Website:** [ryoxzdevz-byte.github.io/Breeze-web](https://ryoxzdevz-byte.github.io/Breeze-web/) — downloads, the latest release and a live anonymous count of online servers and players.
 
 > Breeze is actively developed. If you find a bug, please open an issue with logs and reproduction steps.
 
@@ -19,7 +21,8 @@ This repository is the fresh home of Breeze, starting at **v0.4**: one clean fir
 
 ## What's new in v0.4
 
-- **Fully Breeze** - packages, installer and data folder use the new name; servers, settings and logs from older installs are migrated automatically on first run.
+- **Fully Breeze** - packages, the installer, the data folder and the `breeze` command use the new name.
+- **A live website** - the new [Breeze site](https://ryoxzdevz-byte.github.io/Breeze-web/) tracks the latest GitHub release and shows an anonymous count of online servers and players. The app sends only a tiny heartbeat: a random install id, how many servers are running, how many players are online and the app version.
 - **Add mods and plugins from a file** - pick a jar you already have and Breeze reads its metadata, identifies it on Modrinth and CurseForge, and installs the required dependencies it finds in either catalog.
 - **Live Stats is tighter** - the `LIVE STATS` label sits right above its tiles, with no empty band above or below it.
 - **Mods and Plugins load much faster** - catalog requests reuse connections, answers are cached in memory for a few minutes, and update checks for installed add-ons run as one parallel batch instead of one request per row.
@@ -182,7 +185,15 @@ See [NOTICE.md](./NOTICE.md) for the project notice and attribution summary. Whe
 
 ## Privacy
 
-At startup, Breeze may send an anonymous usage event to `mcscreator.altervista.org` (random ID, event name, timestamp, app version). It does not send personal data or server files. Breeze may contact GitHub for updates, Mojang/PaperMC for server files, and Modrinth/CurseForge/CraftIP relay only when you use those features.
+Breeze is local-first: your servers, settings, worlds and logs stay on your PC. While the app runs it publishes one small anonymous heartbeat so the [Breeze website](https://ryoxzdevz-byte.github.io/Breeze-web/) can show how many servers are online:
+
+```json
+{ "id": "<random install id>", "servers": 2, "players": 5, "v": "0.4" }
+```
+
+That is the whole payload: a random install id, the number of running servers, the number of online players and the app version. There is no account, no server name, no IP address, no server file and no world data. The heartbeat is sent at most every 6 minutes while Breeze is running, and it is never used to identify you.
+
+Breeze contacts GitHub for updates, Mojang/PaperMC for server files, and Modrinth/CurseForge/CraftIP relays only when you use those features. Breeze 0.4 no longer sends usage events to a third-party collector, and events queued by older builds are discarded instead of being sent.
 
 ## Info about the dev
 

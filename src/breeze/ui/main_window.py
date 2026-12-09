@@ -167,6 +167,8 @@ class MainWindow(QMainWindow):
         self.auto_start_future = None
         # Long-lived Discord bots, also cancelled on shutdown
         self.bot_future = None
+        # Anonymous website heartbeat, also cancelled on shutdown
+        self.presence_future = None
 
         self._rebuild_pending = False  # the current page has unsaved changes
         self.setWindowTitle(APP_TITLE)
@@ -775,6 +777,8 @@ class MainWindow(QMainWindow):
             self.auto_start_future.cancel()  # don't start more servers while quitting
         if self.bot_future is not None:
             self.bot_future.cancel()  # closes every Discord bot in its finally block
+        if self.presence_future is not None:
+            self.presence_future.cancel()  # stop the website heartbeat
         # "On stop" automatic backups run after the servers stop: wait for them too
         backing_up = sm.pending_backups() > 0 or any(
             sm.effective_backup_policy(s) == "on_stop" for s in sm.manager.active_servers)

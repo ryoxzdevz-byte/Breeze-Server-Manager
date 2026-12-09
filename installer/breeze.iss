@@ -72,13 +72,6 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; versions or from packages the updater installed. User data (servers,
 ; settings, logs) lives in %LOCALAPPDATA%\Breeze and is never touched.
 Type: filesandordirs; Name: "{app}\python"
-; The old product names left their icon and shortcuts behind.
-Type: files; Name: "{app}\crafty.ico"
-Type: files; Name: "{app}\mcsc.ico"
-Type: files; Name: "{autoprograms}\Crafty.lnk"
-Type: files; Name: "{autodesktop}\Crafty.lnk"
-Type: files; Name: "{autoprograms}\Minecraft Server Creator.lnk"
-Type: files; Name: "{autodesktop}\Minecraft Server Creator.lnk"
 
 [Files]
 Source: "{#StageDir}\python\*"; DestDir: "{app}\python"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -100,11 +93,6 @@ Filename: "{app}\python\pythonw.exe"; Parameters: "-m breeze"; WorkingDir: "{%US
 ; keeps a user's choice and is never overridden by an upgrade.
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Breeze"; ValueData: """{app}\python\pythonw.exe"" -m breeze --background"; Flags: uninsdeletevalue; Check: ShouldWriteAutostart
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "Breeze"; Flags: uninsdeletevalue dontcreatekey
-; Entries written by the older product names.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Crafty"; Flags: uninsdeletevalue dontcreatekey
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "Crafty"; Flags: uninsdeletevalue dontcreatekey
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "MinecraftServerCreator"; Flags: uninsdeletevalue dontcreatekey
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"; ValueType: none; ValueName: "MinecraftServerCreator"; Flags: uninsdeletevalue dontcreatekey
 
 [UninstallDelete]
 ; Files created after the install: bytecode caches, packages and launchers

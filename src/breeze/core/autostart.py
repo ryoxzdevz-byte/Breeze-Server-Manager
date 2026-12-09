@@ -34,9 +34,7 @@ DISABLE_ENV = "BREEZE_NO_AUTOSTART"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 APPROVED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
 VALUE_NAME = "Breeze"
-LEGACY_VALUE_NAMES = ("Crafty", "MinecraftServerCreator")
 LINUX_AUTOSTART_FILE = "breeze.desktop"
-LEGACY_LINUX_AUTOSTART_FILES = ("crafty.desktop", "mcsc.desktop")
 
 # StartupApproved: 12 bytes, the first one tells whether the entry is enabled.
 # Task Manager writes 0x03 (or 0x07) when the user disables it.
@@ -98,13 +96,6 @@ def _delete_value(key_path: str, name: str = VALUE_NAME) -> None:
         pass
 
 
-def _remove_legacy_windows_entry() -> None:
-    """Drop the entry written by the old "Crafty" name so it can't start twice."""
-    for key_path in (RUN_KEY, APPROVED_KEY):
-        for name in LEGACY_VALUE_NAMES:
-            _delete_value(key_path, name)
-
-
 def _windows_entry() -> str | None:
     value = _read_value(RUN_KEY)
     return value if isinstance(value, str) and value else None
@@ -138,7 +129,6 @@ def _windows_disable() -> None:
             winreg.SetValueEx(key, VALUE_NAME, 0, winreg.REG_BINARY, _DISABLED_VALUE)
     except OSError:
         logger.debug("Can't record the disabled autostart state", exc_info=True)
-    _remove_legacy_windows_entry()
 
 
 # ----------------------------------------------------------------- Linux
@@ -146,15 +136,6 @@ def _windows_disable() -> None:
 def linux_autostart_path() -> Path:
     config_home = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
     return Path(config_home) / "autostart" / LINUX_AUTOSTART_FILE
-
-
-def _remove_legacy_linux_entries() -> None:
-    folder = linux_autostart_path().parent
-    for filename in LEGACY_LINUX_AUTOSTART_FILES:
-        try:
-            (folder / filename).unlink(missing_ok=True)
-        except OSError:
-            logger.debug("Can't remove the legacy autostart entry %s", filename, exc_info=True)
 
 
 def linux_entry() -> str:
@@ -285,10 +266,6 @@ def sync(settings) -> None:
     """
     if not is_supported():
         return
-    if platform.system() == "Windows":
-        _remove_legacy_windows_entry()
-    else:
-        _remove_legacy_linux_entries()
     values = settings.user_settings
     if SETTING not in values:
         if default_disabled():
