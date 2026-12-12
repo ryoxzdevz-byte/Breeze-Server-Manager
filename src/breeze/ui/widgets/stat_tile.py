@@ -45,7 +45,7 @@ class StatTile(Card):
         self.hint_icon.setFixedSize(HINT_SIZE, HINT_SIZE)
         self.hint_icon.setVisible(False)
 
-        self.value_label = label("—", "title")
+        self.value_label = label("—", "stat")
         if not clickable:  # selecting the text would swallow the click
             self.value_label.setTextInteractionFlags(
                 Qt.TextInteractionFlag.TextSelectableByMouse)

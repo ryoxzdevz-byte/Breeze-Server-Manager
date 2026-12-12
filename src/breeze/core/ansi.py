@@ -22,23 +22,23 @@ _OTHER_ESCAPE = re.compile(r"\x1b(?:[ -/]*[0-~]|$)")
 
 # The 16 standard colors (30-37, 90-97), readable on the dark console
 BASIC_COLORS = (
-    "#4a4f5c",  # black: a dark grey, pure black would vanish on the console
-    "#e05a5e",  # red
-    "#5bbf3a",  # green
-    "#e8b84a",  # yellow
-    "#5a8fe8",  # blue
-    "#c06ad8",  # magenta
-    "#4fb3e8",  # cyan
-    "#d8d6d0",  # white
+    "#5c6675",  # black: a dark grey, pure black would vanish on the console
+    "#ef6b6b",  # red
+    "#3ddc97",  # green
+    "#f0b95a",  # yellow
+    "#8093ad",  # blue: steel, muted so the console stays monochrome
+    "#b58cc4",  # magenta
+    "#86b4b0",  # cyan: sea grey
+    "#edeff3",  # white
 )
 BRIGHT_COLORS = (
-    "#7a8090",  # bright black (grey)
-    "#ff6b6e",  # bright red
-    "#7ee05a",  # bright green
-    "#ffe066",  # bright yellow
-    "#7aa8ff",  # bright blue
-    "#ff7cf0",  # bright magenta
-    "#6ee6ff",  # bright cyan
+    "#9aa0a9",  # bright black (grey)
+    "#f58a8a",  # bright red
+    "#6ee7b7",  # bright green
+    "#f0cd8a",  # bright yellow
+    "#a7b6cc",  # bright blue
+    "#d0a6dc",  # bright magenta
+    "#a9d4d0",  # bright cyan
     "#ffffff",  # bright white
 )
 

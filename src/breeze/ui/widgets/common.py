@@ -63,6 +63,8 @@ def button(
         if color is None:
             color = {
                 "primary": TOKENS.palette.text_on_accent,
+                "secondary": TOKENS.palette.text_muted,
+                "ghost": TOKENS.palette.text_muted,
                 "danger": "#ffffff",
             }.get(variant)
         btn.setIcon(icon(icon_name, color))
@@ -111,7 +113,7 @@ class ToggleSwitch(QAbstractButton):
         self.setCheckable(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setFixedSize(44, 24)
+        self.setFixedSize(38, 20)
         self.toggled.connect(self.update)
 
     def sizeHint(self) -> QSize:  # noqa: N802 - Qt API
@@ -125,7 +127,7 @@ class ToggleSwitch(QAbstractButton):
         track = self.rect().adjusted(1, 1, -1, -1)
         painter.setPen(QColor(palette.accent_hover) if self.hasFocus()
                        else Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(palette.accent if checked else palette.text_disabled))
+        painter.setBrush(QColor(palette.accent if checked else "#2c2f35"))
         painter.drawRoundedRect(track, track.height() / 2, track.height() / 2)
         diameter = min(self.height() - 8, self.width() // 2)
         inset = (self.height() - diameter) / 2

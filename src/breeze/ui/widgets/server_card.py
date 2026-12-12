@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from PySide6.QtCore import QPoint, Qt, Signal
-from PySide6.QtGui import QContextMenuEvent, QKeyEvent
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QMenu, QWidget
+from PySide6.QtGui import QContextMenuEvent, QGuiApplication, QKeyEvent, QPixmap
+from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QVBoxLayout,
+    QWidget,
+)
 
 from breeze_core import MinecraftServer, ServerState
 
-from breeze.core import players
+from breeze.core import craftip, players
 from breeze.core import server_manager as sm
 from breeze.core.translations import translate as _
 from breeze.ui.theme.icons import ICON_SIZE, icon
@@ -36,17 +44,35 @@ class ServerCard(Card):
     MIN_WIDTH = 300
 
     def __init__(self, server: MinecraftServer, parent: QWidget | None = None) -> None:
-        super().__init__(parent, clickable=True)
+        super().__init__(parent, clickable=True, padding=TOKENS.spacing.lg - 2)
         self.server = server
         self._menu: QMenu | None = None
         self.setMinimumWidth(self.MIN_WIDTH)
+        self.layout_.setSpacing(TOKENS.spacing.sm)
         self.clicked.connect(lambda: self.open_requested.emit(self.server.id))
+
+        # A quiet preview band: the server icon when the folder has one, with a
+        # dark shade under the software/version line.
+        self.preview = QFrame(self)
+        self.preview.setObjectName("CardPreview")
+        self.preview.setFixedHeight(84)
+        preview_layout = QVBoxLayout(self.preview)
+        preview_layout.setContentsMargins(0, 0, 0, 0)
+        preview_layout.setSpacing(0)
+        self.preview_image = QLabel(self.preview)
+        self.preview_image.setObjectName("CardPreviewImage")
+        self.preview_image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        preview_layout.addWidget(self.preview_image, 1)
+        self.preview_caption = label("", "muted")
+        self.preview_caption.setObjectName("CardPreviewCaption")
+        preview_layout.addWidget(self.preview_caption)
+        self.layout_.addWidget(self.preview)
 
         top = QHBoxLayout()
         top.setSpacing(TOKENS.spacing.sm)
         self.monogram = QLabel(self)
         self.monogram.setObjectName("CardMonogram")
-        self.monogram.setFixedSize(42, 42)
+        self.monogram.setFixedSize(34, 34)
         self.monogram.setAlignment(Qt.AlignmentFlag.AlignCenter)
         top.addWidget(self.monogram, 0, Qt.AlignmentFlag.AlignVCenter)
         self.name_label = label("", "title")
@@ -58,11 +84,20 @@ class ServerCard(Card):
         self.auto_start_icon.setToolTip(_("Starts automatically when the app opens"))
         top.addWidget(self.auto_start_icon, 0, Qt.AlignmentFlag.AlignVCenter)
         self.badge = StatusBadge(server.state)
-        top.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignTop)
+        top.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignVCenter)
         self.layout_.addLayout(top)
 
         self.details_label = label("", "mono")
         self.layout_.addWidget(self.details_label)
+
+        # CraftIP address in front: one click copies the join address players
+        # actually type, whether that is a CraftIP name or the LAN address.
+        self._address = ""
+        self.address_button = button("", "content_copy", variant="ghost")
+        self.address_button.setObjectName("CardAddress")
+        self.address_button.setToolTip(_("Copy the join address"))
+        self.address_button.clicked.connect(self.copy_address)
+        self.layout_.addWidget(self.address_button)
 
         # Online players, only while the server is running
         self.players_chip = QWidget()
@@ -80,9 +115,9 @@ class ServerCard(Card):
 
         actions = QHBoxLayout()
         actions.setSpacing(TOKENS.spacing.sm)
-        self.start_button = button(_("Start"), "play_arrow", variant="primary", tone="success")
-        self.restart_button = button(_("Restart"), "restart", tone="warning")
-        self.stop_button = button(_("Stop"), "stop", tone="danger")
+        self.start_button = button(_("Start"), "play_arrow", variant="primary")
+        self.restart_button = button(_("Restart"), "restart")
+        self.stop_button = button(_("Stop"), "stop", variant="secondary", tone="danger")
         self.start_button.clicked.connect(lambda: self.start_requested.emit(self.server.id))
         self.restart_button.clicked.connect(lambda: self.restart_requested.emit(self.server.id))
         self.stop_button.clicked.connect(lambda: self.stop_requested.emit(self.server.id))
@@ -104,6 +139,12 @@ class ServerCard(Card):
         self.details_label.setText(
             f"{config.server_type.label} · {config.version} · {config.ram_gb} GB RAM"
         )
+        self.preview_caption.setText(
+            f"{config.server_type.label.upper()}  /  {config.version}")
+        self._show_preview()
+        self._address = (craftip.address(self.server)
+                         or sm.connection_address(self.server))
+        self.address_button.setText(self._address)
         self.badge.set_state(self.server.state)
         self.badge.set_activity(sm.activity_label(self.server))
         self.auto_start_icon.setVisible(sm.server_auto_start(self.server))
@@ -112,6 +153,28 @@ class ServerCard(Card):
         self.stop_button.setEnabled(sm.can_stop(self.server))
         set_prop(self, "state", str(self.server.state))
         self.set_players(players.status(self.server.id))
+
+    def _show_preview(self) -> None:
+        """The server icon if the folder has one, otherwise a quiet world glyph."""
+        root = self.server.config.path
+        if root is not None:
+            for name in ("server-icon.png", "icon.png"):
+                candidate = Path(root) / name
+                if candidate.is_file():
+                    pixmap = QPixmap(str(candidate))
+                    if not pixmap.isNull():
+                        self.preview_image.setPixmap(pixmap.scaled(
+                            168, 76,
+                            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                            Qt.TransformationMode.SmoothTransformation))
+                        return
+        self.preview_image.setPixmap(
+            icon("earth", TOKENS.palette.text_disabled).pixmap(30))
+
+    def copy_address(self) -> None:
+        """Copy the join address from the card."""
+        if self._address:
+            QGuiApplication.clipboard().setText(self._address)
 
     def set_players(self, status: players.PlayerStatus) -> None:
         """Show the online players (hidden unless the server is running)."""

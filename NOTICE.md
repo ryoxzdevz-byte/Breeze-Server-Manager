@@ -43,3 +43,10 @@ own license and attribution.
 
 Third-party Python and Qt dependencies keep their own licenses; see their
 respective distributions.
+
+## Fonts
+
+Breeze bundles **Poppins** (SIL Open Font License 1.1) under
+`src/breeze/static/fonts/`; the full license text ships with it as `OFL.txt`.
+Poppins is by the Indian Type Foundry and contributors:
+https://github.com/itfoundry/Poppins

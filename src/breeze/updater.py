@@ -63,16 +63,16 @@ TRANSLATIONS = {
 }
 
 COLORS = {
-    "background": "#1c1f26",
-    "surface": "#12141a",
-    "border": "#343a4a",
-    "text": "#f0ede6",
-    "muted": "#a39f95",
-    "accent": "#5bbf3a",
-    "accent_hover": "#6bcc4a",
-    "accent_text": "#0f1a0a",
-    "danger": "#ff8a8d",
-    "secondary": "#2b303c",
+    "background": "#08090b",
+    "surface": "#0d0f12",
+    "border": "#22252a",
+    "text": "#edeff3",
+    "muted": "#9aa0a9",
+    "accent": "#e9ebef",
+    "accent_hover": "#ffffff",
+    "accent_text": "#0a0b0d",
+    "danger": "#ef6b6b",
+    "secondary": "#16181d",
 }
 
 

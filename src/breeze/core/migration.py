@@ -36,8 +36,20 @@ def migrate_legacy(
         return 0
 
     logger.info("Detected servers migration for legacy version of Breeze")
-    legacy_servers_json = migration_file.read_text(encoding="utf-8").strip()
-    legacy_servers_dict = json.loads(Path(legacy_servers_json).read_text(encoding="utf-8"))
+    legacy_servers_json = Path(migration_file.read_text(encoding="utf-8").strip())
+    if not legacy_servers_json.is_file():
+        # The old install is gone, so there is nothing left to copy. Mark the
+        # migration done instead of failing on every start.
+        logger.info("Legacy servers list is gone (%s), skipping migration", legacy_servers_json)
+        migration_file.rename(migration_file.with_suffix(".mgr.done"))
+        return 0
+
+    try:
+        legacy_servers_dict = json.loads(legacy_servers_json.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        logger.warning("Legacy servers list is unreadable, skipping migration", exc_info=True)
+        migration_file.rename(migration_file.with_suffix(".mgr.done"))
+        return 0
 
     migrated = 0
     for server_uuid, legacy_config in legacy_servers_dict.items():

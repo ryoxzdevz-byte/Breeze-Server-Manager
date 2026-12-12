@@ -965,4 +965,35 @@ translations = {
     "Add a shortcut on the desktop and in the {menu}.":
         "Aggiungi una scorciatoia sul desktop e nel {menu}.",
     "Create shortcut": "Crea scorciatoia",
+
+    # Create-server wizard
+    "Continue": "Continua",
+    "Step {current} of {total}": "Passo {current} di {total}",
+    "Basics": "Base",
+    "Software": "Software",
+    "Review": "Riepilogo",
+    "Give the server a name and choose how much memory it can use. Both can be changed later.":
+        "Dai un nome al server e scegli quanta memoria può usare. Puoi cambiare entrambi più tardi.",
+    "Pick the server software, the version and the port players will use.":
+        "Scegli il software del server, la versione e la porta che useranno i giocatori.",
+    "CraftIP gives the running server a stable address. Leave it off if you plan to forward the port yourself.":
+        "CraftIP dà al server in esecuzione un indirizzo stabile. Lascialo disattivato se preferisci aprire la porta da solo.",
+    "Check the details, accept the EULA and create the server.":
+        "Controlla i dettagli, accetta l'EULA e crea il server.",
+    "Port 25565 is the Minecraft default. Change it only if another server already uses it.":
+        "La porta 25565 è quella predefinita di Minecraft. Cambiala solo se un altro server la sta già usando.",
+    "Java is not bundled. Install the Java version your server software expects.":
+        "Java non è inclusa. Installa la versione di Java richiesta dal software del server.",
+    "Name": "Nome",
+    "RAM": "RAM",
+    "Version": "Versione",
+    "CraftIP": "CraftIP",
+    "Off": "Disattivato",
+    "On · assigned on create": "Attivo · assegnato alla creazione",
+    "Not set": "Non impostato",
+    "Accept the EULA to create the server.":
+        "Accetta l'EULA per creare il server.",
+    "The server files are downloaded when you press Create.":
+        "I file del server vengono scaricati quando premi Crea.",
+    "Progress": "Avanzamento",
 }

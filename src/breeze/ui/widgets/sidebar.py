@@ -120,7 +120,7 @@ class Sidebar(QFrame):
         spotlight.setSpacing(s.sm + 2)
         self.server_monogram = QLabel("", self.server_card)
         self.server_monogram.setObjectName("ServerMonogram")
-        self.server_monogram.setFixedSize(42, 42)
+        self.server_monogram.setFixedSize(38, 38)
         self.server_monogram.setAlignment(Qt.AlignmentFlag.AlignCenter)
         spotlight.addWidget(self.server_monogram, 0, Qt.AlignmentFlag.AlignTop)
         texts = QVBoxLayout()

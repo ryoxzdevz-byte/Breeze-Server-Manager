@@ -51,6 +51,60 @@ def test_create_requires_eula_and_name(qtbot, host, bridge):
     assert dialog.name.error is None
 
 
+def test_create_dialog_is_a_step_by_step_wizard(qtbot, host, bridge):
+    dialog = open_create(qtbot, host)
+    assert dialog.step == 0
+    assert dialog.back_button.isHidden()
+    assert not dialog.create_button.isVisibleTo(dialog.panel)
+
+    dialog.go_next()  # no name yet: stay on Basics
+    assert dialog.step == 0
+    assert dialog.name.error
+
+    dialog.name.widget.setText("Survival")
+    dialog.go_next()
+    assert dialog.step == 1
+    assert dialog.back_button.isVisibleTo(dialog.panel)
+    assert not dialog.create_button.isVisibleTo(dialog.panel)
+
+    dialog.go_next()
+    assert dialog.step == 2
+    dialog.go_next()
+    assert dialog.step == 3
+    assert dialog.create_button.isVisibleTo(dialog.panel)
+    assert not dialog.next_button.isVisibleTo(dialog.panel)
+    assert not dialog.create_button.isEnabled()  # EULA still unchecked
+    dialog.eula.setChecked(True)
+    assert dialog.create_button.isEnabled()
+
+    dialog.go_back()
+    assert dialog.step == 2
+
+
+def test_wizard_groups_craftip_and_keeps_values(qtbot, host, bridge):
+    dialog = open_create(qtbot, host)
+    dialog.name.widget.setText("Survival")
+    dialog.ram.setValue(4)
+    dialog.go_next()
+    dialog.go_next()
+    assert dialog.step == 2
+    assert not dialog.craftip_relay_host.isEnabled()
+
+    dialog.craftip_enabled.setChecked(True)
+    assert dialog.craftip_relay_host.isEnabled()
+    dialog.craftip_relay_host.setText("relay.example.net")
+    dialog.go_back()
+    dialog.go_next()
+    assert dialog.craftip_relay_host.text() == "relay.example.net"
+
+    dialog.go_next()
+    assert dialog.step == 3
+    assert dialog.summary_name.text() == "Survival"
+    assert dialog.summary_ram.text() == "4 GB"
+    assert "relay.example.net" not in dialog.summary_craftip.text()
+    assert dialog.summary_craftip.text() == "On · assigned on create"
+
+
 def test_changing_type_reloads_versions(qtbot, host, bridge):
     calls = []
     dialog = open_create(qtbot, host, calls)

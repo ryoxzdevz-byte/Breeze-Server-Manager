@@ -8,7 +8,8 @@ navigation and destroyed when left: :meth:`ServerPage.dispose` disconnects them.
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 
 from breeze_core import MinecraftServer
@@ -24,7 +25,7 @@ from breeze.ui.navigator import (
 from breeze.ui.server_events import ServerEvents
 from breeze.ui.tasks import run_task
 from breeze.ui.theme.tokens import TOKENS
-from breeze.ui.widgets.common import button, icon_button, label, set_prop
+from breeze.ui.widgets.common import button, chip, icon_button, label, set_prop
 from breeze.ui.widgets.status_badge import StatusBadge
 
 SECTION_TITLES: dict[str, str] = {
@@ -53,12 +54,12 @@ class ServerHeader(QFrame):
         self.server = server
         s = TOKENS.spacing
         row = QHBoxLayout(self)
-        row.setContentsMargins(s.lg, s.md, s.lg, s.md)
+        row.setContentsMargins(s.lg, 10, s.lg, 10)
         row.setSpacing(s.md)
 
         self.monogram = label("", "title")
         self.monogram.setObjectName("HeroMonogram")
-        self.monogram.setFixedSize(46, 46)
+        self.monogram.setFixedSize(38, 38)
         self.monogram.setAlignment(Qt.AlignmentFlag.AlignCenter)
         row.addWidget(self.monogram, 0, Qt.AlignmentFlag.AlignVCenter)
 
@@ -69,15 +70,24 @@ class ServerHeader(QFrame):
         self.name_label = label("", "headline")
         self.name_label.setTextFormat(Qt.TextFormat.PlainText)
         self.name_label.setToolTip(f"ID: {server.id}")
-        self.name_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.name_label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         name_row.addWidget(self.name_label)
         self.badge = StatusBadge(server.state)
         name_row.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.version_chip = chip("")
+        name_row.addWidget(self.version_chip, 0, Qt.AlignmentFlag.AlignVCenter)
         name_row.addStretch(1)
         identity.addLayout(name_row)
+        details_row = QHBoxLayout()
+        details_row.setSpacing(s.sm)
         self.details_label = label("", "caption")
         self.details_label.setTextFormat(Qt.TextFormat.PlainText)
-        identity.addWidget(self.details_label)
+        details_row.addWidget(self.details_label)
+        self.address_button = button("", variant="chip", tooltip=_("Copy address"))
+        self.address_button.clicked.connect(self.copy_address)
+        details_row.addWidget(self.address_button)
+        details_row.addStretch(1)
+        identity.addLayout(details_row)
         row.addLayout(identity, 1)
 
         # A single, evenly spaced action cluster: icon-only tools first, then
@@ -85,19 +95,19 @@ class ServerHeader(QFrame):
         self.folder_button = icon_button("folder", _("Open server folder"))
         self.folder_button.clicked.connect(lambda: open_file_explorer(self.server.path))
         row.addWidget(self.folder_button, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.auto_fix_button = button(_("Auto fix"), "wrench", tone="warning")
-        self.auto_fix_button.setMinimumWidth(104)
+        self.auto_fix_button = button(_("Auto fix"), "wrench", variant="ghost", tone="warning")
+        self.auto_fix_button.setMinimumWidth(96)
         self.auto_fix_button.setToolTip(_(
             "Reads the latest log and the console, then repairs the server "
             "without changing its settings"))
         self.auto_fix_button.clicked.connect(self.auto_fix)
         row.addWidget(self.auto_fix_button, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addSpacing(s.xs)
-        self.start_button = button(_("Start"), "play_arrow", variant="primary", tone="success")
+        self.start_button = button(_("Start"), "play_arrow", variant="primary")
         self.start_button.setMinimumWidth(92)
-        self.restart_button = button(_("Restart"), "restart", tone="warning")
+        self.restart_button = button(_("Restart"), "restart")
         self.restart_button.setMinimumWidth(92)
-        self.stop_button = button(_("Stop"), "stop", tone="danger")
+        self.stop_button = button(_("Stop"), "stop", variant="secondary", tone="danger")
         self.stop_button.setMinimumWidth(80)
         self.start_button.clicked.connect(self.start)
         self.restart_button.clicked.connect(self.restart)
@@ -105,6 +115,10 @@ class ServerHeader(QFrame):
         row.addWidget(self.start_button, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self.restart_button, 0, Qt.AlignmentFlag.AlignVCenter)
         row.addWidget(self.stop_button, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._address = ""
+        self._copy_timer = QTimer(self)
+        self._copy_timer.setSingleShot(True)
+        self._copy_timer.timeout.connect(self._restore_address)
         self.refresh()
 
     def refresh(self) -> None:
@@ -114,7 +128,11 @@ class ServerHeader(QFrame):
         self.monogram.setToolTip(config.name)
         self.name_label.setText(config.name)
         self.name_label.setToolTip(_("{name} · ID: {id}", name=config.name, id=server.id))
+        self.version_chip.setText(f"{config.server_type.label} {config.version}")
+        self.version_chip.setToolTip(_("Server software and version"))
         self.details_label.setText(f"{config.ram_gb} GB RAM allocated")
+        self._address = sm.connection_address(server)
+        self.address_button.setText(self._address)
         self.badge.set_state(server.state)
         self.badge.set_activity(sm.activity_label(server))
         set_prop(self, "state", str(server.state))
@@ -126,6 +144,17 @@ class ServerHeader(QFrame):
             "Reads the latest log and the console, then repairs the server "
             "without changing its settings") if sm.can_auto_fix(server) else _(
             "Stop the server to use Auto fix"))
+
+    def copy_address(self) -> None:
+        """Copy the join address, with a short one-click confirmation."""
+        if not self._address:
+            return
+        QGuiApplication.clipboard().setText(self._address)
+        self.address_button.setText(_("Copied"))
+        self._copy_timer.start(1400)
+
+    def _restore_address(self) -> None:
+        self.address_button.setText(self._address)
 
     def auto_fix(self) -> None:
         run_task(

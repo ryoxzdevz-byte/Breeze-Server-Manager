@@ -7,7 +7,7 @@
 Breeze is a desktop app for creating and managing Minecraft servers on your PC. It was inspired by **Minecraft Server Creator** and grew into its own project: **CraftIP** tunneling, many more server forks, a guided config editor, separate Mods/Plugins/Installed pages, backups and a Discord bot, all sharing one stable CraftIP address. It is not the old project and shares no name, installer or data folder with it.
 
 
-This repository is the fresh home of Breeze, starting at **v0.4**: one clean first release with the current app, its code and nothing from the old project history.
+This repository is the fresh home of Breeze, starting at **v0.4** and now at **v0.5**: one clean first release with the current app, its code and nothing from the old project history.
 
 **Website:** [ryoxzdevz-byte.github.io/Breeze-web](https://ryoxzdevz-byte.github.io/Breeze-web/) — downloads, the latest release and a live anonymous count of online servers and players.
 
@@ -19,8 +19,13 @@ This repository is the fresh home of Breeze, starting at **v0.4**: one clean fir
 |---|---|---|---|
 | ![Dashboard](assets/screenshots/dashboard.png) | ![New server](assets/screenshots/new-server.png) | ![Server overview](assets/screenshots/server.png) | ![Config editor](assets/screenshots/editor.png) |
 
-## What's new in v0.4
+## What's new in v0.5
 
+- **Create server, step by step** - a four-step wizard: name and RAM, then the software and version, then CraftIP, then one review page with the EULA and the Create button. Back and the close X are always there.
+- **One calm palette** - black and graphite surfaces, white primary buttons, crisp Poppins labels and monospaced numbers for addresses, versions and live telemetry. No blue anywhere.
+- **Server cards at a glance** - a preview band, the real state, and the CraftIP address in front with one-click copy.
+- **Penguin Trashman** - deleting a server gets swept away by a small penguin.
+- **A rebuilt website** - the same palette on the web, with interface previews you can click, a Prima vs Breeze slider and the penguin cleanse.
 - **Fully Breeze** - packages, the installer, the data folder and the `breeze` command use the new name.
 - **A live website** - the new [Breeze site](https://ryoxzdevz-byte.github.io/Breeze-web/) tracks the latest GitHub release and shows an anonymous count of online servers and players. The app sends only a tiny heartbeat: a random install id, how many servers are running, how many players are online and the app version.
 - **Add mods and plugins from a file** - pick a jar you already have and Breeze reads its metadata, identifies it on Modrinth and CurseForge, and installs the required dependencies it finds in either catalog.
@@ -30,7 +35,7 @@ This repository is the fresh home of Breeze, starting at **v0.4**: one clean fir
 - **Discord controls follow the server live** - `Stopped`, `Starting`, `Online` and `Stopping` are reflected in `/info`, and Start/Stop/Restart enable only when they can actually work.
 - **Bots ready at login** - the installer registers the background start entry, so Discord bots can come online when Windows starts, even before Breeze is opened for the first time.
 - **Config editing is friendly** - switches for booleans, sliders and steppers for numbers, dropdowns for choices, and a real plain-language explanation with default and safe range for every setting.
-- **A calmer, modern shell** - the navigation rail now sits on the right, page and menu changes cross-fade, surfaces are softer, radii are wider, and there are no side accent lines on buttons, cards or server indicators.
+- **A calmer, modern shell** - the navigation rail sits on the right, and the app follows the Breeze website: graphite surfaces, hairline borders, quiet typography, flat panels and no side accent lines on buttons, cards or server indicators.
 - **App Settings redesigned** - a sectioned two-pane sheet with quick access to the changelog, app logs and the desktop shortcut.
 
 ## What Breeze can do
@@ -188,12 +193,12 @@ See [NOTICE.md](./NOTICE.md) for the project notice and attribution summary. Whe
 Breeze is local-first: your servers, settings, worlds and logs stay on your PC. While the app runs it publishes one small anonymous heartbeat so the [Breeze website](https://ryoxzdevz-byte.github.io/Breeze-web/) can show how many servers are online:
 
 ```json
-{ "id": "<random install id>", "servers": 2, "players": 5, "v": "0.4" }
+{ "id": "<random install id>", "servers": 2, "players": 5, "v": "0.5" }
 ```
 
 That is the whole payload: a random install id, the number of running servers, the number of online players and the app version. There is no account, no server name, no IP address, no server file and no world data. The heartbeat is sent at most every 6 minutes while Breeze is running, and it is never used to identify you.
 
-Breeze contacts GitHub for updates, Mojang/PaperMC for server files, and Modrinth/CurseForge/CraftIP relays only when you use those features. Breeze 0.4 no longer sends usage events to a third-party collector, and events queued by older builds are discarded instead of being sent.
+Breeze contacts GitHub for updates, Mojang/PaperMC for server files, and Modrinth/CurseForge/CraftIP relays only when you use those features. Breeze 0.5 no longer sends usage events to a third-party collector, and events queued by older builds are discarded instead of being sent.
 
 ## Info about the dev
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
@@ -43,7 +43,7 @@ class ResponsiveGrid(QWidget):
         self._columns = 0
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
-        self._grid.setSpacing(TOKENS.spacing.lg)
+        self._grid.setSpacing(TOKENS.spacing.md)
         # An explicit minimum overrides the layout's (columns x card width): without
         # it the scroll area could never shrink the grid, so it would never reflow.
         self.setMinimumWidth(min_item_width)
@@ -112,8 +112,8 @@ class DashboardPage(QWidget):
         s = TOKENS.spacing
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(DASHBOARD_SIDE_INSET, s.xl, DASHBOARD_SIDE_INSET, s.xl)
-        root.setSpacing(s.xl)
+        root.setContentsMargins(DASHBOARD_SIDE_INSET, s.lg, DASHBOARD_SIDE_INSET, s.lg)
+        root.setSpacing(s.md + 2)
 
         header = QHBoxLayout()
         titles = QVBoxLayout()
@@ -122,10 +122,14 @@ class DashboardPage(QWidget):
         self.title_label = label(_("Your servers"), "display")
         # The header must not force a minimum page width: the grid reflows instead
         self.title_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        titles.addWidget(self.title_label)
         self.count_label = label("", "muted")
         self.count_label.setObjectName("DashboardCount")
-        titles.addWidget(self.count_label)
+        title_row = QHBoxLayout()
+        title_row.setSpacing(s.sm)
+        title_row.addWidget(self.title_label, 0)
+        title_row.addWidget(self.count_label, 0, Qt.AlignmentFlag.AlignBottom)
+        title_row.addStretch(1)
+        titles.addLayout(title_row)
         header.addLayout(titles, 1)
         self.new_button = button(_("New server"), "add", variant="primary",
                                  tooltip=_("New server") + " (Ctrl+N)")

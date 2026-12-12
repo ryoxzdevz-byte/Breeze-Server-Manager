@@ -98,6 +98,7 @@ from breeze.ui.server_events import ServerEvents
 from breeze.ui.tasks import run_blocking, run_task
 from breeze.ui.theme.tokens import TOKENS
 from breeze.ui.widgets.overlay_dialog import OverlayDialog
+from breeze.ui.widgets.penguin import sweep as penguin_sweep
 from breeze.ui.widgets.sidebar import Sidebar
 from breeze.ui.widgets.title_bar import TitleBar
 from breeze.ui.widgets.toast import ToastManager
@@ -245,8 +246,8 @@ class MainWindow(QMainWindow):
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(0)
-        # Navigation on the right: an app-shell layout that sets Breeze apart
-        # from the classic left-rail server managers.
+        # Pages take the stage; the navigation rail sits on the right edge so
+        # the console and cards keep the left side of the window.
         self.stack = QStackedWidget(shell)
         self.stack.setObjectName("Pages")
         body.addWidget(self.stack, 1)
@@ -464,8 +465,12 @@ class MainWindow(QMainWindow):
 
     def open_delete_dialog(self, server) -> None:
         dialog = DeleteServerDialog(self, server)
-        dialog.deleted.connect(lambda _id: self.navigator.to_dashboard())
+        dialog.deleted.connect(self._server_deleted)
         self.open_dialog(dialog)
+
+    def _server_deleted(self, _server_id: str) -> None:
+        self.navigator.to_dashboard()
+        penguin_sweep(self._shell, _("Swept away"))
 
     def open_clone_dialog(self, server, *, open_copy: bool = False) -> None:
         """Clone ``server``; with ``open_copy`` the new server's page opens at the end."""

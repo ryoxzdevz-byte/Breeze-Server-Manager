@@ -43,7 +43,9 @@ class Field(QWidget):
 
     @property
     def error(self) -> str | None:
-        return self.error_label.text() if self.error_label.isVisible() else None
+        # The message is the source of truth: a field on a hidden wizard page
+        # still reports its error, even though its label cannot be visible yet.
+        return self.error_label.text() or None
 
     def set_error(self, message: str | None) -> None:
         self.error_label.setText(message or "")

@@ -138,7 +138,8 @@ def test_mods_page_shows_popular_two_column_cards_and_adds_immediately(
         assert icon_label.size() == QSize(64, 64)
         assert [button.text() for button in page.findChildren(QPushButton)
                 if button.text() == "Add"] == ["Add", "Add"]
-        texts = [item.text() for item in page.findChildren(QLabel)]
+        texts = [item.text() for item in page.findChildren(QLabel)
+                 if not page.header.isAncestorOf(item)]
         assert "Showing popular mods" in texts
         assert not any("1.21.4" in text or "Paper" in text or "paper" in text
                        for text in texts)
@@ -168,7 +169,8 @@ def test_mods_page_shows_popular_two_column_cards_and_adds_immediately(
         assert search_calls[0][1] == {"kind": "mod", "limit": 20}
         assert page.page_label.text() == "Page 1"  # a new search resets paging
         assert not page.prev_button.isEnabled()
-        assert not any("1.21.4" in item.text() for item in page.findChildren(QLabel))
+        assert not any("1.21.4" in item.text() for item in page.findChildren(QLabel)
+                       if not page.header.isAncestorOf(item))
     finally:
         page.dispose()
         events.close()
@@ -383,7 +385,8 @@ def test_empty_browse_pages_use_kind_specific_messages(
         page = page_class(server, events)
         qtbot.addWidget(page)
         try:
-            texts = [item.text() for item in page.findChildren(QLabel)]
+            texts = [item.text() for item in page.findChildren(QLabel)
+                     if not page.header.isAncestorOf(item)]
             assert all(text in texts for text in expected)
             assert not any("1.21.4" in text or "Paper" in text for text in texts)
         finally:

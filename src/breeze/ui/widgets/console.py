@@ -41,11 +41,11 @@ class LogHighlighter(QSyntaxHighlighter):
         super().__init__(document)
         p = TOKENS.palette
         self._error = QTextCharFormat()
-        self._error.setForeground(QColor(p.danger_hover))
+        self._error.setForeground(QColor(p.danger))
         self._warn = QTextCharFormat()
         self._warn.setForeground(QColor(p.warning))
         self._info = QTextCharFormat()
-        self._info.setForeground(QColor(p.accent))
+        self._info.setForeground(QColor(p.text_muted))
         self._time = QTextCharFormat()
         self._time.setForeground(QColor(p.text_muted))
 

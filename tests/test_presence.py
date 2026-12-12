@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import threading
 from types import SimpleNamespace
 from unittest import mock
@@ -67,6 +68,23 @@ def test_snapshot_treats_unknown_players_as_zero(monkeypatch):
     monkeypatch.setattr("breeze.core.players.status",
                         lambda _server_id: SimpleNamespace(online=None))
     assert presence.snapshot() == (1, 0)
+
+
+def test_snapshot_counts_a_server_that_still_listens(monkeypatch):
+    """A server left running after the app lost track still counts on the site."""
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    port = listener.getsockname()[1]
+    orphan = SimpleNamespace(id="a", is_active=False,
+                             config=SimpleNamespace(port=port))
+    monkeypatch.setattr("breeze.core.server_manager.get_servers", lambda: [orphan])
+    monkeypatch.setattr("breeze.core.players.status",
+                        lambda _server_id: SimpleNamespace(online=2))
+    try:
+        assert presence.snapshot() == (1, 2)
+    finally:
+        listener.close()
 
 
 def test_send_heartbeat_publishes_the_snapshot(monkeypatch):

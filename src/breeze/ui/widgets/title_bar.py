@@ -38,7 +38,7 @@ class BrandMark(QWidget):
         pixmap = QPixmap(str(get_static_path("logo-512.png")))
         if not pixmap.isNull():
             dpr = self.devicePixelRatioF()
-            size = 24
+            size = 22
             scaled = pixmap.scaled(size * dpr, size * dpr,
                                    Qt.AspectRatioMode.KeepAspectRatio,
                                    Qt.TransformationMode.SmoothTransformation)

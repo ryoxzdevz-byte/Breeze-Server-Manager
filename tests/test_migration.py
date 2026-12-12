@@ -69,6 +69,13 @@ class MigrateLegacyTests(unittest.TestCase):
         self.assertEqual(self.migrate(), 0)
         self.assertEqual(self.manager.servers, [])
 
+    def test_missing_legacy_install_is_skipped_quietly(self):
+        (self.data_dir / migration.MIGRATION_FILENAME).write_text(
+            str(Path(self.tmp.name) / "gone" / "servers.json"), encoding="utf-8")
+        self.assertEqual(self.migrate(), 0)
+        self.assertEqual(self.manager.servers, [])
+        self.assertTrue((self.data_dir / "migration.mgr.done").exists())
+
     def test_already_migrated_servers_are_skipped(self):
         (self.servers_dir / "old-1").mkdir(parents=True)
         self.assertEqual(self.migrate(), 0)

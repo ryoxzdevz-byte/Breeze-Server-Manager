@@ -2,6 +2,36 @@
   "schema": 1,
   "releases": [
     {
+      "version": "0.5",
+      "date": "2026-12-12",
+      "title": {
+        "en": "Breeze 0.5: a calmer shell and a step-by-step creator",
+        "it": "Breeze 0.5: un'interfaccia più calma e una creazione passo passo"
+      },
+      "highlights": {
+        "en": [
+          "Create Server is now a four-step wizard: name and RAM, software and version, CraftIP, then one review page with the EULA and the Create button. Back and the X stay visible.",
+          "The app follows the website palette: black and graphite surfaces, hairline borders, white primary actions, no blue, Poppins labels and monospaced numbers for addresses, versions and telemetry.",
+          "Server cards show a preview band with the real state and put the CraftIP address in front, ready to copy with one click.",
+          "Penguin Trashman sweeps away a deleted server before its files disappear.",
+          "The website is rebuilt in the same palette, with clickable interface previews, a Prima vs Breeze slider, an interactive feature grid and the penguin cleanse.",
+          "The hero is tighter and the anonymous live counter now feeds both the hero badge and the network section.",
+          "Quieter motion: short cross-fades, no looping background animation, and animations pause while Breeze sits in the tray.",
+          "Everything from v0.4 still works: 14 server types, Modrinth and CurseForge, local jars with dependencies, guided config, players, backups, CraftIP and the DM-only Discord bot."
+        ],
+        "it": [
+          "Crea server ora è una procedura in quattro passi: nome e RAM, software e versione, CraftIP, poi un'unica pagina di riepilogo con EULA e pulsante Crea. Indietro e la X restano sempre visibili.",
+          "L'app segue la palette del sito: superfici nere e grafite, bordi sottili, azioni principali bianche, nessun blu, etichette Poppins e numeri monospaziati per indirizzi, versioni e telemetria.",
+          "Le card dei server mostrano una fascia di anteprima con lo stato reale e mettono davanti l'indirizzo CraftIP, pronto da copiare con un clic.",
+          "Penguin Trashman spazza via un server eliminato prima che i suoi file scompaiano.",
+          "Il sito è stato ricostruito con la stessa palette, con anteprime dell'interfaccia cliccabili, lo slider Prima contro Breeze, una griglia interattiva e la pulizia del pinguino.",
+          "L'hero è più compatto e il contatore anonimo alimenta sia il badge in alto sia la sezione della rete.",
+          "Movimento più discreto: brevi dissolvenze, nessuna animazione di sfondo in loop e animazioni ferme mentre Breeze resta nella tray.",
+          "Tutto quello che c'era in v0.4 funziona ancora: 14 tipi di server, Modrinth e CurseForge, jar locali con dipendenze, configurazione guidata, giocatori, backup, CraftIP e il bot Discord solo in DM."
+        ]
+      }
+    },
+    {
       "version": "0.4",
       "date": "2026-12-07",
       "title": {
