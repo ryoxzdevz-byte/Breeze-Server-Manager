@@ -26,6 +26,7 @@ from breeze.ui.theme.tokens import TOKENS
 from breeze.ui.widgets.card import Card
 from breeze.ui.widgets.common import button, label, set_prop
 from breeze.ui.widgets.context_menu import ContextMenu
+from breeze.ui.widgets.lifecycle import sync_lifecycle_buttons
 from breeze.ui.widgets.status_badge import StatusBadge
 
 
@@ -148,9 +149,8 @@ class ServerCard(Card):
         self.badge.set_state(self.server.state)
         self.badge.set_activity(sm.activity_label(self.server))
         self.auto_start_icon.setVisible(sm.server_auto_start(self.server))
-        self.start_button.setEnabled(sm.can_start(self.server))
-        self.restart_button.setEnabled(sm.can_restart(self.server))
-        self.stop_button.setEnabled(sm.can_stop(self.server))
+        sync_lifecycle_buttons(self.server, self.start_button,
+                               self.restart_button, self.stop_button)
         set_prop(self, "state", str(self.server.state))
         self.set_players(players.status(self.server.id))
 

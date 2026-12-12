@@ -26,6 +26,7 @@ from breeze.ui.server_events import ServerEvents
 from breeze.ui.tasks import run_task
 from breeze.ui.theme.tokens import TOKENS
 from breeze.ui.widgets.common import button, chip, icon_button, label, set_prop
+from breeze.ui.widgets.lifecycle import sync_lifecycle_buttons
 from breeze.ui.widgets.status_badge import StatusBadge
 
 SECTION_TITLES: dict[str, str] = {
@@ -137,9 +138,8 @@ class ServerHeader(QFrame):
         self.badge.set_activity(sm.activity_label(server))
         set_prop(self, "state", str(server.state))
         self.auto_fix_button.setEnabled(sm.can_auto_fix(server))
-        self.start_button.setEnabled(sm.can_start(server))
-        self.restart_button.setEnabled(sm.can_restart(server))
-        self.stop_button.setEnabled(sm.can_stop(server))
+        sync_lifecycle_buttons(server, self.start_button,
+                               self.restart_button, self.stop_button)
         self.auto_fix_button.setToolTip(_(
             "Reads the latest log and the console, then repairs the server "
             "without changing its settings") if sm.can_auto_fix(server) else _(

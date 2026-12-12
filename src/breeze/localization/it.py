@@ -111,6 +111,22 @@ translations = {
     "New server": "Nuovo server",
     "MENU": "MENU",
     "Stop": "Ferma",
+    "Starting…": "Avviando…",
+    "Stopping…": "Fermando…",
+    "Start the server and let players join.":
+        "Avvia il server e permetti ai giocatori di entrare.",
+    "Wait for the current operation to finish.":
+        "Attendi la fine dell'operazione in corso.",
+    "The server is starting. Players can join when it is ready.":
+        "Il server si sta avviando. I giocatori potranno entrare quando sarà pronto.",
+    "Stop the server before it finishes starting.":
+        "Ferma il server prima che finisca di avviarsi.",
+    "Restart the server: stop it and start it again.":
+        "Riavvia il server: fermalo e avvialo di nuovo.",
+    "Stop the server safely and save the world.":
+        "Ferma il server in modo sicuro e salva il mondo.",
+    "The server is stopping and saving.":
+        "Il server si sta fermando e salvando.",
     "Minimize": "Riduci a icona",
     "Maximize": "Ingrandisci",
     "Restore": "Ripristina",

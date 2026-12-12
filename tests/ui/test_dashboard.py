@@ -21,20 +21,31 @@ def test_cards_follow_server_state(qtbot, make_server):
     try:
         card = page.cards["srv"]
         assert card.badge.state is ServerState.STOPPED
-        assert card.start_button.isEnabled() and not card.stop_button.isEnabled()
-        assert card.restart_button.isEnabled()
+        # Stopped: only Start, and it is the primary action.
+        assert not card.start_button.isHidden() and card.start_button.isEnabled()
+        assert card.start_button.property("variant") == "primary"
+        assert card.restart_button.isHidden()
+        assert card.stop_button.isHidden()
 
         with qtbot.waitSignal(events.state_changed, timeout=1000):
             server._set_state(ServerState.STARTING)  # pylint: disable=protected-access
         assert card.badge.state is ServerState.STARTING
         assert card.badge.pulsing
-        assert not card.start_button.isEnabled() and card.stop_button.isEnabled()
+        # Starting: a disabled "Starting…" replaces Start, Stop is available.
+        assert not card.start_button.isHidden() and not card.start_button.isEnabled()
+        assert card.start_button.text() == "Starting…"
+        assert card.restart_button.isHidden()
+        assert not card.stop_button.isHidden() and card.stop_button.isEnabled()
 
         with qtbot.waitSignal(events.state_changed, timeout=1000):
             server._set_state(ServerState.RUNNING)  # pylint: disable=protected-access
         assert card.badge.state is ServerState.RUNNING
         assert not card.badge.pulsing
-        assert card.stop_button.isEnabled()
+        # Running: Start is gone, Stop becomes the primary action.
+        assert card.start_button.isHidden()
+        assert not card.restart_button.isHidden() and card.restart_button.isEnabled()
+        assert not card.stop_button.isHidden() and card.stop_button.isEnabled()
+        assert card.stop_button.property("variant") == "primary"
     finally:
         events.close()
 
