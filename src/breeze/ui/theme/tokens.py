@@ -108,9 +108,10 @@ class Typography:
 
 @dataclass(frozen=True)
 class Motion:
-    fast_ms: int = 150
-    normal_ms: int = 180
-    slow_ms: int = 200
+    # Slightly longer, softer curves: closer to a music app than a native dialog.
+    fast_ms: int = 160
+    normal_ms: int = 220
+    slow_ms: int = 280
 
 
 @dataclass(frozen=True)

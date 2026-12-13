@@ -193,8 +193,8 @@ class OverlayDialog(QWidget):
         if self._anim is not None:
             self._anim.stop()
         anim = QPropertyAnimation(self.graphicsEffect(), b"opacity", self)
-        anim.setDuration(TOKENS.motion.fast_ms)
-        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim.setDuration(TOKENS.motion.normal_ms)
+        anim.setEasingCurve(QEasingCurve.Type.OutQuint)
         anim.setStartValue(start)
         anim.setEndValue(end)
         anim.finished.connect(done)

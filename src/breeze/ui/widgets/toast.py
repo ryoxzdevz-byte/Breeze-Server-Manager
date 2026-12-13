@@ -143,8 +143,8 @@ class Toast(QFrame):
                  on_done=None) -> None:
         obj = self.graphicsEffect() if prop == b"opacity" else self
         anim = QPropertyAnimation(obj, prop, self)
-        anim.setDuration(duration or TOKENS.motion.fast_ms)
-        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim.setDuration(duration or TOKENS.motion.normal_ms)
+        anim.setEasingCurve(QEasingCurve.Type.OutQuint)
         if start is not None:
             anim.setStartValue(start)
         anim.setEndValue(target)

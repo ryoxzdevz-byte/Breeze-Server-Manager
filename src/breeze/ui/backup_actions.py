@@ -14,6 +14,7 @@ from breeze.core import server_manager as sm
 from breeze.core.translations import translate as _
 from breeze.ui.dialogs.restore_backup import DeleteBackupDialog, RestoreBackupDialog
 from breeze.ui.tasks import FileProgress, run_blocking, run_task
+from breeze.ui.widgets.penguin import sweep_from
 
 _UNSAFE_FILE_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
 
@@ -59,8 +60,12 @@ def restore(server: MinecraftServer, backup: Backup) -> None:
 
 def confirm_delete(parent: QWidget, backup: Backup) -> None:
     dialog = DeleteBackupDialog(parent, backup)
-    dialog.accepted.connect(lambda: run_blocking(sm.delete_backup, backup,
-                                                 success=_("Backup deleted")))
+
+    def deleted(_result: object) -> None:
+        sweep_from(parent, _("Swept away"))
+
+    dialog.accepted.connect(lambda: run_blocking(
+        sm.delete_backup, backup, success=_("Backup deleted"), on_success=deleted))
     dialog.open()
 
 

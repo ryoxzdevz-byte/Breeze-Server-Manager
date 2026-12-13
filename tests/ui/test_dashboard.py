@@ -102,6 +102,21 @@ def test_dashboard_stretches_seven_pixels_per_side(qtbot, make_server):
         events.close()
 
 
+def test_dashboard_has_no_workspace_stats_or_card_edge(qtbot, make_server):
+    from PySide6.QtWidgets import QWidget  # pylint: disable=import-outside-toplevel
+
+    page, events, _registry = make_dashboard(qtbot, [make_server()])
+    try:
+        assert not hasattr(page, "status_row")
+        assert not hasattr(page, "count_label")
+        card = page.cards["srv"]
+        assert not hasattr(card, "preview")
+        assert not hasattr(card, "address_button")
+        assert card.findChild(QWidget, "CardPreview") is None
+    finally:
+        events.close()
+
+
 def test_card_click_opens_server(qtbot, make_server):
     from PySide6.QtCore import Qt  # pylint: disable=import-outside-toplevel
 

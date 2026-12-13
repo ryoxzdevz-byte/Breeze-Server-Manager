@@ -21,11 +21,14 @@ from breeze.core import logs
 from breeze.core import server_manager as sm
 from breeze.core.os_utils import open_file_explorer
 from breeze.core.translations import translate as _
+from breeze.ui.tasks import run_blocking
 from breeze.ui.theme.tokens import TOKENS
 from breeze.ui.widgets.card import Card
 from breeze.ui.widgets.common import button, label, set_prop
 from breeze.ui.widgets.console import ConsoleView
 from breeze.ui.widgets.empty_state import EmptyState
+from breeze.ui.widgets.overlay_dialog import MessageDialog
+from breeze.ui.widgets.penguin import sweep_from
 
 
 def _clear_layout(layout) -> None:
@@ -102,6 +105,11 @@ class LogsPage(QWidget):
         self.folder_button = button(_("Open folder"), "folder", variant="ghost")
         self.folder_button.clicked.connect(self._open_folder)
         toolbar.addWidget(self.folder_button)
+        self.delete_button = button(_("Delete file"), "delete", variant="ghost",
+                                    tone="danger")
+        self.delete_button.setObjectName("DeleteLogButton")
+        self.delete_button.clicked.connect(self._delete_selected)
+        toolbar.addWidget(self.delete_button)
         toolbar.addStretch(1)
         self.count_label = label("", "caption")
         toolbar.addWidget(self.count_label)
@@ -172,6 +180,7 @@ class LogsPage(QWidget):
         self.count_label.setText(_("{count} files", count=len(self.files)))
         self.folder_button.setEnabled(bool(self.files))
         self.latest_button.setEnabled(bool(self.files))
+        self.delete_button.setEnabled(bool(self.files))
         if not self.files:
             self.selection_label.setText("")
             self.viewer.set_lines([_("No logs available.")])
@@ -240,3 +249,22 @@ class LogsPage(QWidget):
     def _open_folder(self) -> None:
         folder = self.selected.path.parent if self.selected else self._folder
         open_file_explorer(folder)
+
+    def _delete_selected(self) -> None:
+        item = self.selected
+        if item is None:
+            return
+        dialog = MessageDialog(
+            self, _("Delete log file?"),
+            _("Delete {file}? This cannot be undone.", file=item.name),
+            confirm=_("Delete"), cancel=_("Cancel"),
+            confirm_variant="danger", confirm_icon="delete")
+
+        def deleted(_result: object) -> None:
+            self.refresh()
+            sweep_from(self, _("Swept away"))
+
+        dialog.accepted.connect(lambda: run_blocking(
+            item.path.unlink, missing_ok=True, success=_("Log deleted"),
+            on_success=deleted))
+        dialog.open()

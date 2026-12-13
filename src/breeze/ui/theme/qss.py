@@ -230,7 +230,7 @@ QLabel#HeroMonogram {{
 QFrame#Sidebar {{
     background: {p.surface};
     border: none;
-    border-left: {bw}px solid {p.border};
+    border-right: {bw}px solid {p.border};
 }}
 QFrame#SidebarUtility {{
     background: rgba(255, 255, 255, 6);
@@ -370,36 +370,6 @@ QLabel#CardMonogram {{
 }}
 QFrame[card="true"][clickable="true"]:hover QLabel#CardMonogram {{
     background: rgba(255, 255, 255, 14);
-    border-color: {p.border_strong};
-}}
-QFrame#CardPreview {{
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 {p.surface_top}, stop:1 {p.background});
-    border: {bw}px solid {p.border};
-    border-radius: {r.control}px;
-}}
-QLabel#CardPreviewImage {{ background: transparent; }}
-QLabel#CardPreviewCaption {{
-    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                                stop:0 transparent, stop:1 {p.background});
-    color: {p.text_muted};
-    font-size: 9px;
-    font-weight: 500;
-    letter-spacing: 1.1px;
-    padding: 12px 10px 6px 10px;
-}}
-QPushButton#CardAddress {{
-    text-align: left;
-    background: {p.surface_sunken};
-    border: {bw}px solid {p.border};
-    border-radius: {r.control}px;
-    color: {p.text};
-    font-family: {ty.mono_family};
-    font-size: 12px;
-    padding: 5px {s.sm}px;
-}}
-QPushButton#CardAddress:hover {{
-    background: {p.surface_hover};
     border-color: {p.border_strong};
 }}
 QLabel#NavGroup {{

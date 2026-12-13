@@ -13,7 +13,14 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from PySide6.QtCore import QEasingCurve, QObject, QPropertyAnimation, Signal
+from PySide6.QtCore import (
+    QEasingCurve,
+    QObject,
+    QParallelAnimationGroup,
+    QPoint,
+    QPropertyAnimation,
+    Signal,
+)
 from PySide6.QtWidgets import QGraphicsOpacityEffect, QScrollArea, QStackedWidget, QWidget
 from shiboken6 import isValid
 
@@ -76,7 +83,7 @@ class Navigator(QObject):
         self._factory = factory
         self._animate = animate
         self._history: list[Route] = [Route(DASHBOARD)]
-        self._anim: QPropertyAnimation | None = None
+        self._anim: QParallelAnimationGroup | None = None
         if stack.indexOf(dashboard) < 0:
             stack.addWidget(dashboard)
         stack.setCurrentWidget(dashboard)
@@ -211,6 +218,7 @@ class Navigator(QObject):
         page.deleteLater()
 
     def _fade_in(self, page: QWidget) -> None:
+        """A soft rise: the page fades in while sliding up a few pixels."""
         if not self._animate:
             return
         if self._anim is not None:
@@ -218,15 +226,31 @@ class Navigator(QObject):
         effect = QGraphicsOpacityEffect(page)
         effect.setOpacity(0.0)
         page.setGraphicsEffect(effect)
-        anim = QPropertyAnimation(effect, b"opacity", self)
-        anim.setDuration(TOKENS.motion.normal_ms)
-        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
-        anim.setStartValue(0.0)
-        anim.setEndValue(1.0)
+
+        resting = page.pos()
+        lifted = QPoint(resting.x(), resting.y() + 10)
+        page.move(lifted)
+
+        fade = QPropertyAnimation(effect, b"opacity", self)
+        fade.setDuration(TOKENS.motion.normal_ms + 40)
+        fade.setEasingCurve(QEasingCurve.Type.OutQuint)
+        fade.setStartValue(0.0)
+        fade.setEndValue(1.0)
+
+        slide = QPropertyAnimation(page, b"pos", self)
+        slide.setDuration(TOKENS.motion.normal_ms + 40)
+        slide.setEasingCurve(QEasingCurve.Type.OutQuint)
+        slide.setStartValue(lifted)
+        slide.setEndValue(resting)
+
+        anim = QParallelAnimationGroup(self)
+        anim.addAnimation(fade)
+        anim.addAnimation(slide)
 
         def _done() -> None:
             if isValid(page):
                 page.setGraphicsEffect(None)
+                page.move(resting)
 
         anim.finished.connect(_done)
         self._anim = anim

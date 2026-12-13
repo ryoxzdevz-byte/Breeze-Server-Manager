@@ -464,8 +464,8 @@ class CreateServerDialog(OverlayDialog):
         effect.setOpacity(0.0)
         page.setGraphicsEffect(effect)
         anim = QPropertyAnimation(effect, b"opacity", self)
-        anim.setDuration(TOKENS.motion.normal_ms)
-        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim.setDuration(TOKENS.motion.normal_ms + 40)
+        anim.setEasingCurve(QEasingCurve.Type.OutQuint)
         anim.setStartValue(0.0)
         anim.setEndValue(1.0)
 

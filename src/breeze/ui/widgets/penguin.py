@@ -1,8 +1,8 @@
 """Penguin Trashman: a small cleanup flourish, drawn rather than shipped.
 
-When a server, backup or mod is swept away the app shows a quiet card in the
-corner: a penguin leans on a broom and the file slides out of the frame. It is
-pure QPainter work, monochrome like the rest of the shell, and it removes
+When a server, backup, log or add-on is swept away the app shows a quiet card
+in the corner: a penguin leans on a broom and the file slides out of the frame.
+It is pure QPainter work, monochrome like the rest of the shell, and it removes
 itself after about a second. Nothing loops and nothing runs in the tray.
 """
 
@@ -21,8 +21,8 @@ from PySide6.QtWidgets import QGraphicsOpacityEffect, QWidget
 from breeze.core.translations import translate as _
 from breeze.ui.theme.tokens import TOKENS
 
-WIDTH = 264
-HEIGHT = 132
+WIDTH = 284
+HEIGHT = 148
 MARGIN = 24
 
 
@@ -41,7 +41,7 @@ class PenguinSweep(QWidget):
         self.setGraphicsEffect(self._effect)
 
         self._sweep = QPropertyAnimation(self, b"progress", self)
-        self._sweep.setDuration(1000)
+        self._sweep.setDuration(1100)
         self._sweep.setStartValue(0.0)
         self._sweep.setEndValue(1.0)
         self._sweep.setEasingCurve(QEasingCurve.Type.InOutCubic)
@@ -90,24 +90,31 @@ class PenguinSweep(QWidget):
         progress = self._progress
 
         # The file being swept out: slides right as the broom follows it.
-        file_x = 86 + 108 * progress
-        file_y = 40 - 8 * progress
+        file_x = 116 + 98 * progress
+        file_y = 38 - 6 * progress
         fade = max(0.0, 1.0 - max(0.0, progress - 0.55) / 0.45)
         if fade > 0:
             painter.setOpacity(fade)
             self._draw_file(painter, file_x, file_y)
             painter.setOpacity(1.0)
 
-        self._draw_penguin(painter, 48, 44)
+        # Broom first, so the flipper appears to hold it.
+        handle_start = (78.0, 72.0)
+        head_x = 102 + 48 * progress
+        head_y = 106.0
+        painter.setPen(QPen(QColor(p.text_muted), 2.4, Qt.PenStyle.SolidLine,
+                            Qt.PenCapStyle.RoundCap))
+        painter.drawLine(*handle_start, head_x, head_y)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(p.text))
+        painter.drawRoundedRect(QRectF(head_x - 11, head_y - 3, 23, 7), 3, 3)
+        painter.setPen(QPen(QColor(p.text_muted), 1.2, Qt.PenStyle.SolidLine,
+                            Qt.PenCapStyle.RoundCap))
+        for offset in (-7, -2, 3, 8):
+            painter.drawLine(head_x + offset, head_y + 3,
+                             head_x + offset + 1.5, head_y + 9)
 
-        # Broom: the handle pivots from the flipper, the head sweeps the floor.
-        handle_end = (48 + 56 * progress, 98)
-        painter.setPen(QPen(QColor(p.text_muted), 2, Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap))
-        painter.drawLine(74, 74, *handle_end)
-        painter.setPen(QPen(QColor(p.text), 2, Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap))
-        painter.drawLine(handle_end[0] - 8, 96, handle_end[0] + 10, 96)
+        self._draw_penguin(painter, 58.0, 38.0)
 
         # Caption in the same mono voice as the telemetry.
         font = QFont(self.font())
@@ -116,38 +123,76 @@ class PenguinSweep(QWidget):
         font.setWeight(QFont.Weight.Medium)
         painter.setFont(font)
         painter.setPen(QColor(p.text_muted))
-        painter.drawText(QRectF(16, 104, WIDTH - 32, 18),
+        painter.drawText(QRectF(16, 120, WIDTH - 32, 18),
                          Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
                          self._message)
         painter.end()
 
-    def _draw_penguin(self, painter: QPainter, x: float, y: float) -> None:
+    def _draw_penguin(self, painter: QPainter, cx: float, top: float) -> None:
+        """A compact, recognisable penguin: dark back, white belly and face."""
         p = TOKENS.palette
+
+        # Soft shadow on the floor.
         painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(p.surface_hover))
+        painter.drawEllipse(QRectF(cx - 24, top + 64, 50, 8))
+
+        # Feet.
         painter.setBrush(QColor(p.text_muted))
-        painter.drawEllipse(QRectF(x - 10, y + 34, 11, 6))   # left foot
-        painter.drawEllipse(QRectF(x + 6, y + 34, 11, 6))    # right foot
+        painter.drawEllipse(QRectF(cx - 15, top + 60, 14, 7))
+        painter.drawEllipse(QRectF(cx + 4, top + 60, 14, 7))
 
-        painter.setBrush(QColor(p.text))
-        painter.drawEllipse(QRectF(x, y, 26, 38))            # body
+        # Back flipper, peeking out behind the body.
+        painter.setBrush(QColor(p.surface_top))
+        painter.setPen(QPen(QColor(p.text_muted), 1.4))
+        painter.drawEllipse(QRectF(cx - 26, top + 27, 12, 30))
 
-        painter.setBrush(QColor(p.text))
-        painter.drawEllipse(QRectF(x + 2, y - 10, 22, 22))   # head
+        # Head and body as one smooth silhouette.
+        outline = QPainterPath()
+        outline.moveTo(cx, top + 1)
+        outline.cubicTo(cx + 15, top + 1, cx + 18, top + 11, cx + 18, top + 18)
+        outline.cubicTo(cx + 24, top + 27, cx + 22, top + 50, cx + 18, top + 60)
+        outline.cubicTo(cx + 11, top + 66, cx - 11, top + 66, cx - 18, top + 60)
+        outline.cubicTo(cx - 22, top + 50, cx - 24, top + 27, cx - 18, top + 18)
+        outline.cubicTo(cx - 18, top + 11, cx - 15, top + 1, cx, top + 1)
+        outline.closeSubpath()
+        painter.setPen(QPen(QColor(p.text_muted), 1.6))
+        painter.setBrush(QColor(p.surface_top))
+        painter.drawPath(outline)
 
-        painter.setBrush(QColor(p.surface_raised))
-        painter.drawEllipse(QRectF(x + 7, y + 8, 12, 26))    # belly
-
-        painter.setBrush(QColor(p.background))
-        painter.drawEllipse(QRectF(x + 7, y - 4, 3, 4))      # eye
-        painter.drawEllipse(QRectF(x + 15, y - 4, 3, 4))     # eye
-
-        painter.setBrush(QColor(p.text_disabled))
-        painter.drawEllipse(QRectF(x + 12, y + 2, 6, 3))     # beak
-
-        painter.setPen(QPen(QColor(p.text), 3, Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap))
-        painter.drawLine(x + 22, y + 14, x + 32, y + 24)     # flipper on broom
+        # White belly.
         painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(p.text))
+        painter.drawEllipse(QRectF(cx - 13, top + 25, 26, 37))
+
+        # White face patches, then the dark eyes.
+        painter.setBrush(QColor(p.text))
+        painter.drawEllipse(QRectF(cx - 12, top + 8, 10, 14))
+        painter.drawEllipse(QRectF(cx + 2, top + 8, 10, 14))
+        painter.setBrush(QColor(p.background))
+        painter.drawEllipse(QRectF(cx - 8.5, top + 12.5, 4, 5))
+        painter.drawEllipse(QRectF(cx + 5.5, top + 12.5, 4, 5))
+        painter.setBrush(QColor(p.text_muted))
+        painter.drawEllipse(QRectF(cx - 7.5, top + 13, 1.3, 1.5))
+        painter.drawEllipse(QRectF(cx + 6.5, top + 13, 1.3, 1.5))
+
+        # Small beak.
+        beak = QPainterPath()
+        beak.moveTo(cx - 4, top + 22)
+        beak.lineTo(cx + 5, top + 22)
+        beak.lineTo(cx + 0.5, top + 28)
+        beak.closeSubpath()
+        painter.setBrush(QColor(p.text_muted))
+        painter.drawPath(beak)
+
+        # Front flipper reaching for the broom.
+        painter.save()
+        painter.translate(cx + 17, top + 30)
+        painter.rotate(-18)
+        painter.setBrush(QColor(p.surface_top))
+        painter.setPen(QPen(QColor(p.text_muted), 1.4))
+        painter.drawEllipse(QRectF(0, 0, 11, 28))
+        painter.restore()
 
     def _draw_file(self, painter: QPainter, x: float, y: float) -> None:
         p = TOKENS.palette
@@ -173,3 +218,10 @@ def sweep(host: QWidget, message: str | None = None) -> PenguinSweep:
     widget = PenguinSweep(host, message or _("Swept away"))
     widget.start()
     return widget
+
+
+def sweep_from(widget: QWidget, message: str | None = None) -> PenguinSweep:
+    """Show the cleanup card over the app shell that contains ``widget``."""
+    host = widget.window()
+    shell = host.findChild(QWidget, "Shell") if host is not None else None
+    return sweep(shell or host or widget, message)

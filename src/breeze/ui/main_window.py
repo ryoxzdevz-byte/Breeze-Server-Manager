@@ -246,14 +246,14 @@ class MainWindow(QMainWindow):
         body = QHBoxLayout()
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(0)
-        # Pages take the stage; the navigation rail sits on the right edge so
-        # the console and cards keep the left side of the window.
+        # The navigation rail sits on the left, where the eye starts, and the
+        # pages take the rest of the window.
+        self.sidebar = Sidebar(shell)
+        body.addWidget(self.sidebar)
+
         self.stack = QStackedWidget(shell)
         self.stack.setObjectName("Pages")
         body.addWidget(self.stack, 1)
-
-        self.sidebar = Sidebar(shell)
-        body.addWidget(self.sidebar)
         layout.addLayout(body, 1)
 
         self.dashboard = DashboardPage(self.events)

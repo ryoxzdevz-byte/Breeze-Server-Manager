@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
@@ -22,7 +22,7 @@ from breeze.core.translations import translate as _
 from breeze.ui.server_events import ServerEvents
 from breeze.ui.tasks import run_task
 from breeze.ui.theme.tokens import TOKENS
-from breeze.ui.widgets.common import button, chip, label
+from breeze.ui.widgets.common import button, label
 from breeze.ui.widgets.empty_state import EmptyState
 from breeze.ui.widgets.server_card import ServerCard
 
@@ -112,8 +112,8 @@ class DashboardPage(QWidget):
         s = TOKENS.spacing
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(DASHBOARD_SIDE_INSET, s.lg, DASHBOARD_SIDE_INSET, s.lg)
-        root.setSpacing(s.md + 2)
+        root.setContentsMargins(DASHBOARD_SIDE_INSET, s.md, DASHBOARD_SIDE_INSET, s.lg)
+        root.setSpacing(s.md)
 
         header = QHBoxLayout()
         titles = QVBoxLayout()
@@ -122,14 +122,7 @@ class DashboardPage(QWidget):
         self.title_label = label(_("Your servers"), "display")
         # The header must not force a minimum page width: the grid reflows instead
         self.title_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.count_label = label("", "muted")
-        self.count_label.setObjectName("DashboardCount")
-        title_row = QHBoxLayout()
-        title_row.setSpacing(s.sm)
-        title_row.addWidget(self.title_label, 0)
-        title_row.addWidget(self.count_label, 0, Qt.AlignmentFlag.AlignBottom)
-        title_row.addStretch(1)
-        titles.addLayout(title_row)
+        titles.addWidget(self.title_label)
         header.addLayout(titles, 1)
         self.new_button = button(_("New server"), "add", variant="primary",
                                  tooltip=_("New server") + " (Ctrl+N)")
@@ -139,20 +132,6 @@ class DashboardPage(QWidget):
         header.addWidget(self.import_button)
         header.addWidget(self.new_button)
         root.addLayout(header)
-
-        # A compact live summary of the whole workspace, shown under the heading.
-        self.status_row = QWidget()
-        status_layout = QHBoxLayout(self.status_row)
-        status_layout.setContentsMargins(0, 0, 0, 0)
-        status_layout.setSpacing(s.sm)
-        self.running_chip = chip("")
-        self.stopped_chip = chip("")
-        self.ram_chip = chip("")
-        status_layout.addWidget(self.running_chip)
-        status_layout.addWidget(self.stopped_chip)
-        status_layout.addWidget(self.ram_chip)
-        status_layout.addStretch(1)
-        root.addWidget(self.status_row)
 
         self._content = QStackedLayout()
         root.addLayout(self._content, 1)
@@ -213,26 +192,7 @@ class DashboardPage(QWidget):
         self.grid.add(card)
 
     def _update_empty(self) -> None:
-        count = len(self._cards)
-        self._content.setCurrentIndex(0 if count else 1)
-        self.count_label.setText(_("{count} servers", count=count) if count != 1
-                                 else _("1 server"))
-        self.count_label.setVisible(bool(count))
-        self.status_row.setVisible(bool(count))
-        self._update_summary()
-
-    def _update_summary(self) -> None:
-        """Refresh the live workspace chips (running, stopped, RAM)."""
-        total = len(self._cards)
-        running = sum(1 for card in self._cards.values()
-                      if card.server.state in ("running", "starting", "stopping"))
-        ram = sum(card.server.config.ram_gb for card in self._cards.values())
-        self.running_chip.setText(_("{count} running", count=running))
-        self.stopped_chip.setText(_("{count} stopped", count=total - running))
-        self.ram_chip.setText(_("{count} GB allocated", count=ram))
-        self.running_chip.setVisible(total > 0)
-        self.stopped_chip.setVisible(total > 0)
-        self.ram_chip.setVisible(total > 0)
+        self._content.setCurrentIndex(0 if self._cards else 1)
 
     # ---------------------------------------------------------------- events
 
@@ -240,7 +200,6 @@ class DashboardPage(QWidget):
         card = self._cards.get(server_id)
         if card is not None:
             card.refresh()
-            self._update_summary()
 
     def _on_server_updated(self, server_id: str) -> None:
         self._on_state_changed(server_id, "", "")
