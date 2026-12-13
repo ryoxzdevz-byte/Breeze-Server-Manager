@@ -150,6 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     app = QApplication.instance() or QApplication(argv)
     app.setApplicationName(APP_TITLE)
+    app.setApplicationDisplayName(APP_TITLE)
     app.setOrganizationName("Breeze")
     app.setApplicationVersion(get_current_version())
     app.setDesktopFileName("breeze")  # Linux: match the breeze.desktop shortcut

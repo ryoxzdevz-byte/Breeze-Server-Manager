@@ -38,7 +38,6 @@ from breeze.ui.theme.tokens import TOKENS
 from breeze.ui.widgets.card import Card
 from breeze.ui.widgets.common import button, label
 from breeze.ui.widgets.empty_state import EmptyState
-from breeze.ui.widgets.penguin import sweep_from
 
 
 # Browse: four cards per row, twenty per page. The installed list is a single
@@ -714,7 +713,6 @@ class ServerBrowseAddonsPage(ServerPage):
         self.status.setText(_("Queued for removal: {name}",
                               name=addons[0].file_name))
         self._remove_card(result)
-        sweep_from(self, _("Swept away"))
 
 
 class ServerModsPage(ServerBrowseAddonsPage):
@@ -994,4 +992,3 @@ class ServerInstalledPage(ServerPage):
             _("Queued for removal: {name}", name=addon.file_name),
             _("Removed when the server restarts or stops."))
         self.refresh()  # installed() skips marked files, so the row goes away now
-        sweep_from(self, _("Swept away"))

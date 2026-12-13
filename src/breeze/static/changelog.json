@@ -15,8 +15,8 @@
           "The navigation rail is back on the left, and the dashboard drops the workspace counts so server cards sit higher.",
           "Server cards are calmer: the preview band and join address are gone, so each card is just the name, type, version, RAM, state and its actions.",
           "Start, Restart and Stop now follow the real state: a stopped server offers only Start, a running one makes Stop the main button and keeps Restart next to it, and Starting… or Stopping… shows while the server changes state.",
-          "Penguin Trashman now sweeps away deleted servers, backups, log files and removed add-ons, and the new penguin mark gives the app and website a clearer mascot.",
-          "The website is rebuilt in the same palette, with clickable interface previews, a Prima vs Breeze slider, an interactive feature grid and the penguin cleanse.",
+          "The new penguin mark replaces the old rack logo in the app and on the website, and the app icon and taskbar name now follow it.",
+          "The website is rebuilt in the same palette, with clickable interface previews, a Prima vs Breeze slider and an interactive feature grid.",
           "The hero is tighter, the brand scrolls fully to the top, and the anonymous live counter feeds both the hero badge and the network section.",
           "Motion is softer: pages fade and rise, dialogs and the sidebar ease in, and the motion timings are a little longer.",
           "Everything from v0.4 still works: 14 server types, Modrinth and CurseForge, local jars with dependencies, guided config, players, backups, CraftIP and the DM-only Discord bot."
@@ -27,8 +27,8 @@
           "La barra di navigazione torna a sinistra e la dashboard elimina i conteggi dell'area di lavoro, così le card dei server stanno più in alto.",
           "Le card dei server sono più calme: niente fascia di anteprima né indirizzo di gioco; ogni card mostra solo nome, tipo, versione, RAM, stato e azioni.",
           "Avvia, Riavvia e Ferma ora seguono lo stato reale: un server spento mostra solo Avvia, uno in esecuzione rende Ferma il pulsante principale e tiene Riavvia accanto, mentre Avviando… o Fermando… compare durante il cambio di stato.",
-          "Penguin Trashman ora spazza via server, backup, file di log e add-on rimossi, e il nuovo simbolo del pinguino dà all'app e al sito un mascot più chiaro.",
-          "Il sito è stato ricostruito con la stessa palette, con anteprime dell'interfaccia cliccabili, lo slider Prima contro Breeze, una griglia interattiva e la pulizia del pinguino.",
+          "Il nuovo simbolo del pinguino sostituisce il vecchio logo a rack nell'app e sul sito, e l'icona e il nome nella barra delle applicazioni ora lo seguono.",
+          "Il sito è stato ricostruito con la stessa palette, con anteprime dell'interfaccia cliccabili, lo slider Prima contro Breeze e una griglia interattiva.",
           "L'hero è più compatto, il marchio riporta fino in cima e il contatore anonimo alimenta sia il badge in alto sia la sezione della rete.",
           "Il movimento è più morbido: le pagine sfumano e salgono, dialoghi e barra laterale entrano con calma e le durate sono un po' più lunghe.",
           "Tutto quello che c'era in v0.4 funziona ancora: 14 tipi di server, Modrinth e CurseForge, jar locali con dipendenze, configurazione guidata, giocatori, backup, CraftIP e il bot Discord solo in DM."

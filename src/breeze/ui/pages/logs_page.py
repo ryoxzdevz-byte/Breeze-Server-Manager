@@ -28,7 +28,6 @@ from breeze.ui.widgets.common import button, label, set_prop
 from breeze.ui.widgets.console import ConsoleView
 from breeze.ui.widgets.empty_state import EmptyState
 from breeze.ui.widgets.overlay_dialog import MessageDialog
-from breeze.ui.widgets.penguin import sweep_from
 
 
 def _clear_layout(layout) -> None:
@@ -260,11 +259,7 @@ class LogsPage(QWidget):
             confirm=_("Delete"), cancel=_("Cancel"),
             confirm_variant="danger", confirm_icon="delete")
 
-        def deleted(_result: object) -> None:
-            self.refresh()
-            sweep_from(self, _("Swept away"))
-
         dialog.accepted.connect(lambda: run_blocking(
             item.path.unlink, missing_ok=True, success=_("Log deleted"),
-            on_success=deleted))
+            on_success=lambda _result: self.refresh()))
         dialog.open()

@@ -59,7 +59,6 @@ translations = {
     "Suggested for this device: {value} GB": "Suggerito per questo dispositivo: {value} GB",
     "Deleting server {name}": "Eliminazione server {name}",
     "Server deleted": "Server eliminato",
-    "Swept away": "Spazzato via",
     "Are you sure?": "Sei sicuro?",
     "Write '{name}' below to confirm": "Scrivi '{name}' qui sotto per confermare",
     "Confirm name": "Conferma nome",

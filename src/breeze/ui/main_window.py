@@ -98,7 +98,6 @@ from breeze.ui.server_events import ServerEvents
 from breeze.ui.tasks import run_blocking, run_task
 from breeze.ui.theme.tokens import TOKENS
 from breeze.ui.widgets.overlay_dialog import OverlayDialog
-from breeze.ui.widgets.penguin import sweep as penguin_sweep
 from breeze.ui.widgets.sidebar import Sidebar
 from breeze.ui.widgets.title_bar import TitleBar
 from breeze.ui.widgets.toast import ToastManager
@@ -470,7 +469,6 @@ class MainWindow(QMainWindow):
 
     def _server_deleted(self, _server_id: str) -> None:
         self.navigator.to_dashboard()
-        penguin_sweep(self._shell, _("Swept away"))
 
     def open_clone_dialog(self, server, *, open_copy: bool = False) -> None:
         """Clone ``server``; with ``open_copy`` the new server's page opens at the end."""

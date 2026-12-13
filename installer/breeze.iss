@@ -85,6 +85,10 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\python\pythonw.exe"; Paramete
 Filename: "{app}\python\pythonw.exe"; Parameters: "-m breeze"; WorkingDir: "{%USERPROFILE}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [Registry]
+; Name and icon Windows shows when the taskbar groups Breeze windows. The app
+; also writes these on startup, so an in-app update keeps them fresh.
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelId}"; ValueType: string; ValueName: "DisplayName"; ValueData: "{#AppName}"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\AppUserModelId\{#AppUserModelId}"; ValueType: string; ValueName: "IconUri"; ValueData: "{app}\breeze.ico"; Flags: uninsdeletevalue
 ; Login autostart entry: normally created, updated and removed by the app itself
 ; (breeze.core.autostart, Settings > Start Breeze when Windows starts). The
 ; installer creates it only when Breeze has never configured it, so the Discord

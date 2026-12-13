@@ -29,6 +29,7 @@ SHORTCUT_COMMENT = "Create and manage Minecraft servers"
 # Windows taskbar identity: the running process and its shortcuts share it, so
 # the taskbar shows the Breeze icon and pinning the window relaunches the app.
 APP_USER_MODEL_ID = "breeze.Breeze"
+APP_DISPLAY_NAME = "Breeze"
 LINUX_DESKTOP_FILE = "breeze.desktop"
 
 _CSIDL_PROGRAMS = 0x0002  # Start menu > Programs
@@ -114,14 +115,63 @@ def launch_command() -> tuple[str, list[str]]:
     return str(executable), ["-m", "breeze"]
 
 
+def _copy_icon(source: Path, target: Path) -> bool:
+    """Copy ``source`` over ``target``; return True when the bytes changed."""
+    data = source.read_bytes()
+    if target.exists() and target.read_bytes() == data:
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    return True
+
+
 def _install_icon() -> Path:
     """Copy the icon into the app data folder (stable across reinstalls)."""
     name = "logo.ico" if platform.system() == "Windows" else "logo-512.png"
     target = Path(data_dir()) / "icons" / name
-    target.parent.mkdir(parents=True, exist_ok=True)
-    with get_static_path(name).open("rb") as src, open(target, "wb") as dst:
-        shutil.copyfileobj(src, dst)
+    _copy_icon(get_static_path(name), target)
     return target
+
+
+def _refresh_windows_icons() -> Path:
+    """Keep the icon Windows uses for Breeze in step with the current build.
+
+    The installer writes ``breeze.ico`` next to its private Python, but an
+    in-app update (pip) only replaces the package. Copying the shipped icon to
+    both locations here means shortcuts and the taskbar pick up a new mark
+    without waiting for a full reinstall.
+    """
+    source = get_static_path("logo.ico")
+    changed = _copy_icon(source, Path(data_dir()) / "icons" / "logo.ico")
+    executable = Path(sys.executable).resolve()
+    install_root = executable.parent.parent
+    if install_root.name.casefold() == "breeze" and (install_root / "python").is_dir():
+        installed = install_root / "breeze.ico"
+        try:
+            changed = _copy_icon(source, installed) or changed
+        except OSError:
+            logger.exception("Can't refresh the installed icon")
+    if changed:
+        try:
+            import ctypes  # pylint: disable=import-outside-toplevel
+
+            # Tell Explorer the icon changed: otherwise Windows keeps the old
+            # one in its icon cache until the next sign-in.
+            ctypes.windll.shell32.SHChangeNotify(0x08000000, 0, None, None)
+        except Exception:  # pylint: disable=broad-exception-caught
+            logger.exception("Can't refresh the Windows icon cache")
+    return Path(data_dir()) / "icons" / "logo.ico"
+
+
+def _register_app_id(icon: Path) -> None:
+    """Give the taskbar the name and icon shown when the app is grouped."""
+    import winreg  # pylint: disable=import-outside-toplevel
+
+    key_path = rf"Software\Classes\AppUserModelId\{APP_USER_MODEL_ID}"
+    with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, key_path, 0,
+                            winreg.KEY_SET_VALUE) as key:
+        winreg.SetValueEx(key, "DisplayName", 0, winreg.REG_SZ, APP_DISPLAY_NAME)
+        winreg.SetValueEx(key, "IconUri", 0, winreg.REG_SZ, str(icon))
 
 
 # --------------------------------------------------------------- Windows
@@ -256,6 +306,10 @@ def set_windows_app_id() -> None:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
     except Exception:  # pylint: disable=broad-exception-caught
         logger.exception("Can't set the AppUserModelID")
+    try:
+        _register_app_id(_refresh_windows_icons())
+    except Exception:  # pylint: disable=broad-exception-caught
+        logger.exception("Can't refresh the Windows icon and app name")
 
 
 # ----------------------------------------------------------------- Linux
