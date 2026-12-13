@@ -201,6 +201,3 @@ That is the whole payload: a random install id, the number of running servers, t
 
 Breeze contacts GitHub for updates, Mojang/PaperMC for server files, and Modrinth/CurseForge/CraftIP relays only when you use those features. Breeze 0.5 no longer sends usage events to a third-party collector, and events queued by older builds are discarded instead of being sent.
 
-## Info about the dev
-
-Im shit at making ui's so im already telling everybody i used ai to make the ui, i hope this wont stop you from trying breeze.
