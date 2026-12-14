@@ -9,8 +9,9 @@ What it does:
 1. downloads a private, relocatable Python (python-build-standalone, the same
    builds ``uv`` uses) and checks its SHA-256;
 2. installs Breeze and its dependencies into it with pip;
-3. replaces the icon resources of its ``python.exe``/``pythonw.exe`` so the
-   taskbar shows Breeze instead of Python;
+3. replaces the icon resources and the version name of its
+   ``python.exe``/``pythonw.exe`` so the taskbar shows Breeze instead of
+   Python;
 4. compiles ``installer/breeze.iss`` with Inno Setup (``ISCC.exe``).
 
 The installer copies that Python into ``%LOCALAPPDATA%\\Programs`` and starts the
@@ -298,6 +299,29 @@ def patch_python_icons(python_dir: Path) -> None:
         log(f"Patched the icon of {name}")
 
 
+# Windows reads the taskbar/Alt-Tab name from the executable's version
+# resource, not from the window title: both FileDescription and ProductName
+# are "Python" in the bundled interpreter. Replacing the standalone UTF-16
+# value ("Python\0", 14 bytes) with "Breeze\0" keeps every length word intact.
+PYTHON_VERSION_VALUE = "Python".encode("utf-16-le") + b"\x00\x00"
+BREEZE_VERSION_VALUE = "Breeze".encode("utf-16-le") + b"\x00\x00"
+
+
+def patch_python_version(python_dir: Path) -> None:
+    """Make the bundled interpreters describe themselves as Breeze."""
+    for name in ("python.exe", "pythonw.exe"):
+        exe = python_dir / name
+        if not exe.is_file():
+            continue
+        data = exe.read_bytes()
+        count = data.count(PYTHON_VERSION_VALUE)
+        if count == 0:
+            log(f"No Python version strings found in {name}")
+            continue
+        exe.write_bytes(data.replace(PYTHON_VERSION_VALUE, BREEZE_VERSION_VALUE))
+        log(f"Patched the version info of {name} ({count} strings)")
+
+
 def clean_stage(python_dir: Path) -> None:
     """Remove what doesn't survive relocation or isn't needed at runtime."""
     # pip's .exe launchers (pip.exe, breeze.exe, pyside6-*.exe) embed the absolute
@@ -385,6 +409,7 @@ def main() -> None:
     wheel = args.wheel.resolve() if args.wheel else build_wheel(python)
     install_app(python, wheel)
     patch_python_icons(python_dir)
+    patch_python_version(python_dir)
     clean_stage(python_dir)
     check_path_lengths(STAGE_DIR)
     if args.no_compile:

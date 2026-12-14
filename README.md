@@ -25,8 +25,8 @@ This repository is the fresh home of Breeze, starting at **v0.4** and now at **v
 - **One calm palette** - black and graphite surfaces, white primary buttons, crisp Poppins labels and monospaced numbers for addresses, versions and live telemetry. No blue anywhere.
 - **Server cards at a glance** - a preview band, the real state, and the CraftIP address in front with one-click copy.
 - **Buttons that match the state** - a stopped server offers only Start, a running one makes Stop the main button with Restart next to it, and Starting… or Stopping… shows while the server changes state.
-- **Penguin Trashman** - deleting a server gets swept away by a small penguin.
-- **A rebuilt website** - the same palette on the web, with interface previews you can click, a Prima vs Breeze slider and the penguin cleanse.
+- **A clearer mark** - the new penguin replaces the old rack logo in the app and on the website, with the Breeze icon and name in Windows shortcuts and the taskbar.
+- **A rebuilt website** - the same palette on the web, with interface previews you can click, a Prima vs Breeze slider and an interactive feature grid.
 - **Fully Breeze** - packages, the installer, the data folder and the `breeze` command use the new name.
 - **A live website** - the new [Breeze site](https://ryoxzdevz-byte.github.io/Breeze-web/) tracks the latest GitHub release and shows an anonymous count of online servers and players. The app sends only a tiny heartbeat: a random install id, how many servers are running, how many players are online and the app version.
 - **Add mods and plugins from a file** - pick a jar you already have and Breeze reads its metadata, identifies it on Modrinth and CurseForge, and installs the required dependencies it finds in either catalog.
